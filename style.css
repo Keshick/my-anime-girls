@@ -181,6 +181,19 @@ body.fever #fever-overlay {
   min-height: 42px;
 }
 
+/* Во ВКонтакте сверху справа расположена системная капсула с меню и
+   закрытием — оставляем под неё безопасную зону, чтобы не перекрывать
+   профиль, музыку и звук. */
+body.platform-vk .topbar {
+  padding-right: 92px;
+}
+
+@media (min-width: 961px), (orientation: landscape) {
+  body.platform-vk .topbar {
+    padding-right: 104px;
+  }
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -3435,6 +3448,14 @@ body.fever #fever-overlay {
 
   .xp-next {
     display: none;
+  }
+}
+
+/* Узкие десктопные окна ВК (например, 1000×650): панель чуть компактнее,
+   чтобы сцена и верхние плашки не обрезались. */
+@media (min-width: 961px) and (max-width: 1120px) {
+  :root {
+    --panel-w: clamp(330px, 34vw, 390px);
   }
 }
 

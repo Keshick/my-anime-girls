@@ -23,6 +23,9 @@
     storageKey: 'save',                 // ключ облачного сохранения
     localAdDurationMs: 1500,            // локальный симулятор рекламы
     adTimeoutMs: 90000,                 // страховка от «зависшей» рекламы
+    adCheckTimeoutMs: 8000,             // ожидание ответа о доступности рекламы
+    vkAdTimeoutMs: 30000,               // страховка от зависшего показа рекламы VK
+    vkInitTimeoutMs: 10000,             // страховка от зависшего VKWebAppInit
     scriptTimeoutMs: 12000,             // ожидание загрузки SDK платформы
     purchasesKey: 'platformsdk_purchases',
     leaderboardPrefix: 'platformsdk_leaderboard_',
@@ -37,7 +40,12 @@
       yandex: '/sdk.js',
       poki: 'https://game-cdn.poki.com/scripts/v2/poki-sdk.js',
       crazygames: 'https://sdk.crazygames.com/crazygames-sdk-v3.js'
-    }
+    },
+    // Если основной CDN не ответил за cdnFallbackMs, пробуем зеркало.
+    fallbackUrls: {
+      vk: 'https://cdn.jsdelivr.net/npm/@vkontakte/vk-bridge/dist/browser.min.js'
+    },
+    cdnFallbackMs: 5000
   };
 
   const PLATFORMS = ['local', 'vk', 'yandex', 'poki', 'crazygames'];
@@ -58,6 +66,9 @@
   let pauseDepth = 0;
   let vkViewPaused = false;
   const scriptPromises = {};
+  // Последний результат показа рекламы: игра отличает ручное закрытие
+  // ролика от технической недоступности рекламы на устройстве.
+  let lastRewardedOutcome = { rewarded: false, reason: 'idle' };
 
   /* ===== Утилиты ===== */
   function log() {
@@ -161,6 +172,28 @@
     });
   }
 
+  // VK Bridge может не ответить (нет рекламного инвентаря, AdBlock,
+  // нестандартный клиент) — не позволяем вызову зависнуть навсегда.
+  function vkSendWithTimeout(method, params, timeoutMs) {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      let timer = 0;
+      const finish = (handler, value) => {
+        if (settled) return;
+        settled = true;
+        if (timer) global.clearTimeout(timer);
+        handler(value);
+      };
+      timer = global.setTimeout(() => {
+        finish(reject, new Error('VK Bridge timeout: ' + method));
+      }, Number(timeoutMs) > 0 ? Number(timeoutMs) : CONFIG.adTimeoutMs);
+      vkSend(method, params).then(
+        (value) => finish(resolve, value),
+        (error) => finish(reject, error)
+      );
+    });
+  }
+
   // VK Bridge сообщает о сворачивании и возврате окна. На время скрытия
   // ставим игру на паузу, а после возврата возобновляем её.
   function subscribeVkLifecycle() {
@@ -253,7 +286,7 @@
     return true;
   }
 
-  function loadScriptOnce(url, platform) {
+  function loadScriptOnce(url, platform, timeoutMs) {
     if (scriptReady(platform)) return Promise.resolve(true);
     if (scriptPromises[url]) return scriptPromises[url];
 
@@ -268,7 +301,10 @@
       };
 
       try {
-        const selector = 'script[data-platform-sdk="' + platform + '"]';
+        const waitMs = Number(timeoutMs) > 0 ? Number(timeoutMs) : CONFIG.scriptTimeoutMs;
+        // Ищем именно этот URL: резервное зеркало не должно ждать
+        // зависший основной CDN.
+        const selector = 'script[data-sdk-url="' + url + '"]';
         const existing = global.document && global.document.querySelector(selector);
         if (existing) {
           if (existing.dataset.loaded === '1' || scriptReady(platform)) {
@@ -280,7 +316,7 @@
             finish(true);
           });
           existing.addEventListener('error', () => finish(false));
-          timer = global.setTimeout(() => finish(scriptReady(platform)), CONFIG.scriptTimeoutMs);
+          timer = global.setTimeout(() => finish(scriptReady(platform)), waitMs);
           return;
         }
 
@@ -288,12 +324,13 @@
         script.src = url;
         script.async = true;
         script.dataset.platformSdk = platform;
+        script.dataset.sdkUrl = url;
         script.addEventListener('load', () => {
           script.dataset.loaded = '1';
           finish(true);
         });
         script.addEventListener('error', () => finish(false));
-        timer = global.setTimeout(() => finish(scriptReady(platform)), CONFIG.scriptTimeoutMs);
+        timer = global.setTimeout(() => finish(scriptReady(platform)), waitMs);
         (global.document.head || global.document.documentElement).appendChild(script);
       } catch (error) {
         finish(false);
@@ -306,8 +343,25 @@
   async function ensurePlatformLoaded(platform) {
     if (platform === 'local') return true;
     if (scriptReady(platform)) return true;
-    if (!CONFIG.urls[platform]) return false;
-    return loadScriptOnce(CONFIG.urls[platform], platform);
+    const primaryUrl = CONFIG.urls[platform];
+    if (!primaryUrl) return false;
+
+    const fallbackUrl = CONFIG.fallbackUrls && CONFIG.fallbackUrls[platform];
+    if (!fallbackUrl) return loadScriptOnce(primaryUrl, platform);
+
+    // Основной CDN получает 5 секунд. Если за это время SDK не появился,
+    // параллельно подключаем резервное зеркало — игра не должна зависать.
+    const primaryLoaded = await loadScriptOnce(primaryUrl, platform, CONFIG.cdnFallbackMs);
+    if (primaryLoaded || scriptReady(platform)) return true;
+
+    // Убираем зависший тег основного CDN, чтобы две копии SDK не выполнились.
+    try {
+      const stale = global.document && global.document.querySelector('script[data-sdk-url="' + primaryUrl + '"]');
+      if (stale && stale.parentNode) stale.parentNode.removeChild(stale);
+    } catch (error) { /* пусто */ }
+
+    log('primary CDN is unavailable, trying fallback:', fallbackUrl);
+    return loadScriptOnce(fallbackUrl, platform);
   }
 
   /* ===== Пауза игры на время внешних окон ===== */
@@ -352,7 +406,7 @@
 
       try {
         if (runtimePlatform === 'vk') {
-          await vkSend('VKWebAppInit');
+          await vkSendWithTimeout('VKWebAppInit', undefined, CONFIG.vkInitTimeoutMs);
           subscribeVkLifecycle();
         } else if (runtimePlatform === 'yandex') {
           if (!global.YaGames || typeof global.YaGames.init !== 'function') throw new Error('YaGames is unavailable');
@@ -654,6 +708,15 @@
     localAdPresenter = typeof presenter === 'function' ? presenter : null;
   }
 
+  function setRewardedOutcome(rewarded, reason) {
+    const ok = Boolean(rewarded);
+    lastRewardedOutcome = {
+      rewarded: ok,
+      reason: reason || (ok ? 'ok' : 'closed')
+    };
+    return ok;
+  }
+
   async function showLocalAdOverlay() {
     if (localAdPresenter) {
       try {
@@ -676,30 +739,36 @@
 
   function showYandexRewarded() {
     const adv = ysdk && ysdk.adv;
-    if (!adv || typeof adv.showRewardedVideo !== 'function') return Promise.resolve(false);
+    if (!adv || typeof adv.showRewardedVideo !== 'function') {
+      return Promise.resolve(setRewardedOutcome(false, 'unavailable'));
+    }
 
     return new Promise((resolve) => {
       let rewarded = false;
+      let failed = false;
       let settled = false;
-      const finish = () => {
+      let timer = 0;
+      const finish = (reason) => {
         if (settled) return;
         settled = true;
-        resolve(rewarded);
+        global.clearTimeout(timer);
+        const finalReason = reason || (rewarded ? 'ok' : (failed ? 'error' : 'closed'));
+        resolve(setRewardedOutcome(rewarded, finalReason));
       };
 
       try {
         adv.showRewardedVideo({
           callbacks: {
             onRewarded: () => { rewarded = true; },
-            onClose: finish,
-            onError: finish
+            onClose: () => finish(),
+            onError: () => { failed = true; finish('error'); }
           }
         });
       } catch (error) {
-        finish();
+        finish('error');
         return;
       }
-      global.setTimeout(finish, CONFIG.adTimeoutMs);
+      timer = global.setTimeout(() => finish('timeout'), CONFIG.adTimeoutMs);
     });
   }
 
@@ -732,28 +801,32 @@
 
   function showCrazyGamesAd(type) {
     const sdk = global.CrazyGames && global.CrazyGames.SDK;
-    if (!sdk || !sdk.ad || typeof sdk.ad.requestAd !== 'function') return Promise.resolve(false);
+    const isRewarded = type === 'rewarded';
+    if (!sdk || !sdk.ad || typeof sdk.ad.requestAd !== 'function') {
+      return Promise.resolve(isRewarded ? setRewardedOutcome(false, 'unavailable') : false);
+    }
 
     return new Promise((resolve) => {
       let settled = false;
-      const finish = (value) => {
+      const finish = (ok, reason) => {
         if (settled) return;
         settled = true;
-        resolve(Boolean(value));
+        if (isRewarded) resolve(setRewardedOutcome(ok, reason));
+        else resolve(Boolean(ok));
       };
 
       try {
         sdk.ad.requestAd(type, {
           adStarted: () => {},
-          adFinished: () => finish(true),
-          adError: () => finish(false),
-          adSkipped: () => finish(false)
+          adFinished: () => finish(true, 'ok'),
+          adError: () => finish(false, 'error'),
+          adSkipped: () => finish(false, 'closed')
         });
       } catch (error) {
-        finish(false);
+        finish(false, 'error');
         return;
       }
-      global.setTimeout(() => finish(false), CONFIG.adTimeoutMs);
+      global.setTimeout(() => finish(false, 'timeout'), CONFIG.adTimeoutMs);
     });
   }
 
@@ -761,31 +834,46 @@
     await doInit();
 
     return withExternalPause(async () => {
-      if (runtimePlatform === 'vk') {
-        try {
-          const result = await vkSend('VKWebAppShowNativeAds', { ad_format: 'reward' });
-          return Boolean(result && (result.result === true || result === true));
-        } catch (error) {
-          return false;
-        }
-      }
-
-      if (runtimePlatform === 'yandex') return showYandexRewarded();
-
-      if (runtimePlatform === 'poki') {
-        try {
-          if (global.PokiSDK && typeof global.PokiSDK.rewardedBreak === 'function') {
-            return Boolean(await global.PokiSDK.rewardedBreak());
+      try {
+        if (runtimePlatform === 'vk') {
+          try {
+            const result = await vkSendWithTimeout('VKWebAppShowNativeAds', { ad_format: 'reward' }, CONFIG.vkAdTimeoutMs);
+            const rewarded = Boolean(result && (result.result === true || result === true));
+            return setRewardedOutcome(rewarded, rewarded ? 'ok' : 'closed');
+          } catch (error) {
+            // Ошибка/таймаут VK Bridge — это отсутствие инвентаря или
+            // технический сбой, а не ручное закрытие ролика.
+            return setRewardedOutcome(false, 'unavailable');
           }
-        } catch (error) {
-          return false;
         }
-        return false;
+
+        if (runtimePlatform === 'yandex') return showYandexRewarded();
+
+        if (runtimePlatform === 'poki') {
+          try {
+            if (global.PokiSDK && typeof global.PokiSDK.rewardedBreak === 'function') {
+              const ok = Boolean(await global.PokiSDK.rewardedBreak());
+              return setRewardedOutcome(ok, ok ? 'ok' : 'closed');
+            }
+          } catch (error) {
+            return setRewardedOutcome(false, 'error');
+          }
+          return setRewardedOutcome(false, 'unavailable');
+        }
+
+        if (runtimePlatform === 'crazygames') return showCrazyGamesAd('rewarded');
+
+        // Демо-реклама допустима только в настоящем локальном режиме.
+        // Если игра открыта во ВКонтакте, а рекламный SDK недоступен,
+        // показываем недоступность вместо фальшивого ролика.
+        if (configuredPlatform !== 'local') return setRewardedOutcome(false, 'unavailable');
+
+        await showLocalAdOverlay();
+        return setRewardedOutcome(true, 'ok');
+      } catch (error) {
+        log('rewarded ad failed', error);
+        return setRewardedOutcome(false, 'error');
       }
-
-      if (runtimePlatform === 'crazygames') return showCrazyGamesAd('rewarded');
-
-      return showLocalAdOverlay();
     });
   }
 
@@ -796,39 +884,81 @@
   async function doShowInterstitial() {
     await doInit();
 
-    if (runtimePlatform === 'local') return true;
+    if (runtimePlatform === 'local') return configuredPlatform === 'local';
 
     return withExternalPause(async () => {
-      if (runtimePlatform === 'vk') {
-        try {
-          const result = await vkSend('VKWebAppShowNativeAds', { ad_format: 'interstitial' });
-          return Boolean(result && (result.result === true || result === true));
-        } catch (error) {
-          return false;
-        }
-      }
-
-      if (runtimePlatform === 'yandex') return showYandexInterstitial();
-
-      if (runtimePlatform === 'poki') {
-        try {
-          if (global.PokiSDK && typeof global.PokiSDK.commercialBreak === 'function') {
-            return Boolean(await global.PokiSDK.commercialBreak());
+      try {
+        if (runtimePlatform === 'vk') {
+          try {
+            const result = await vkSendWithTimeout('VKWebAppShowNativeAds', { ad_format: 'interstitial' }, CONFIG.vkAdTimeoutMs);
+            return Boolean(result && (result.result === true || result === true));
+          } catch (error) {
+            return false;
           }
-        } catch (error) {
+        }
+
+        if (runtimePlatform === 'yandex') return showYandexInterstitial();
+
+        if (runtimePlatform === 'poki') {
+          try {
+            if (global.PokiSDK && typeof global.PokiSDK.commercialBreak === 'function') {
+              return Boolean(await global.PokiSDK.commercialBreak());
+            }
+          } catch (error) {
+            return false;
+          }
           return false;
         }
+
+        if (runtimePlatform === 'crazygames') return showCrazyGamesAd('midgame');
+
+        return false;
+      } catch (error) {
         return false;
       }
-
-      if (runtimePlatform === 'crazygames') return showCrazyGamesAd('midgame');
-
-      return false;
     });
   }
 
   function showInterstitial() {
     return safeAsync(doShowInterstitial, false);
+  }
+
+  // Проверка доступности rewarded-рекламы до показа.
+  async function doCheckRewarded() {
+    await doInit();
+
+    if (runtimePlatform === 'vk') {
+      try {
+        const result = await vkSendWithTimeout('VKWebAppCheckNativeAds', { ad_format: 'reward' }, CONFIG.adCheckTimeoutMs);
+        if (result === true) return true;
+        return Boolean(result && result.result === true);
+      } catch (error) {
+        return false;
+      }
+    }
+
+    if (configuredPlatform === 'local') return true;
+    if (runtimePlatform === 'local') return false;
+
+    if (runtimePlatform === 'yandex') {
+      return Boolean(ysdk && ysdk.adv && typeof ysdk.adv.showRewardedVideo === 'function');
+    }
+    if (runtimePlatform === 'poki') {
+      return Boolean(global.PokiSDK && typeof global.PokiSDK.rewardedBreak === 'function');
+    }
+    if (runtimePlatform === 'crazygames') {
+      const sdk = global.CrazyGames && global.CrazyGames.SDK;
+      return Boolean(sdk && sdk.ad && typeof sdk.ad.requestAd === 'function');
+    }
+    return false;
+  }
+
+  function checkRewarded() {
+    return safeAsync(doCheckRewarded, false);
+  }
+
+  function getLastRewardedOutcome() {
+    return { rewarded: lastRewardedOutcome.rewarded, reason: lastRewardedOutcome.reason };
   }
 
   /* ===== Покупки ===== */
@@ -1222,6 +1352,8 @@
     saveData: saveData,
     showRewarded: showRewarded,
     showInterstitial: showInterstitial,
+    checkRewarded: checkRewarded,
+    getLastRewardedOutcome: getLastRewardedOutcome,
     getCatalog: getCatalog,
     purchase: purchase,
     getPurchases: getPurchases,

@@ -28,6 +28,13 @@
     return !sdk || typeof sdk.getPlatform !== 'function' || sdk.getPlatform() === 'local';
   }
 
+  function isVkPlatform() {
+    if (!sdk) return false;
+    const runtime = typeof sdk.getPlatform === 'function' ? sdk.getPlatform() : '';
+    const configured = typeof sdk.getConfiguredPlatform === 'function' ? sdk.getConfiguredPlatform() : '';
+    return runtime === 'vk' || configured === 'vk';
+  }
+
   function platformLabel() {
     if (!sdk) return '';
     if (sdk.getPlatform() === 'yandex') return t('donate.vk');
@@ -180,6 +187,17 @@
     document.querySelectorAll('[data-i18n-alt]').forEach((node) => {
       node.setAttribute('alt', t(node.getAttribute('data-i18n-alt')));
     });
+    applyDonateTexts();
+  }
+
+  // Без включённого донат-магазина убираем упоминания платежей и покупок
+  // за VK из текстов перерождения (требование модерации ВКонтакте).
+  function applyDonateTexts() {
+    if (ENABLE_DONATE) return;
+    const lead = document.querySelector('[data-i18n="prestige.lead"]');
+    if (lead) lead.textContent = t('prestige.leadNoDonate');
+    const note = document.querySelector('[data-i18n="prestige.note"]');
+    if (note) note.textContent = t('prestige.noteNoDonate');
   }
 
   function updateLanguageButton() {
@@ -219,15 +237,29 @@
     updateProfileStats();
     renderLeaderboardPanel();
 
-    if (el.profileTitle && profileIsGuest) el.profileTitle.textContent = t('profile.guest');
-    if (el.profileStatus) {
-      el.profileStatus.textContent = profileIsGuest ? t('profile.statusGuest') : t('profile.statusLogged');
+    const vkGuest = isVkPlatform() && profileIsGuest;
+    if (el.profileTitle && profileIsGuest) {
+      el.profileTitle.textContent = vkGuest ? t('profile.player') : t('profile.guest');
     }
-    if (el.profileLogin && profileIsGuest) el.profileLogin.textContent = t('profile.login');
+    if (el.profileStatus) {
+      el.profileStatus.textContent = profileIsGuest
+        ? (vkGuest ? t('profile.statusVkGuest') : t('profile.statusGuest'))
+        : t('profile.statusLogged');
+    }
+    if (el.profileLogin) {
+      // Во ВКонтакте игрок уже авторизован платформой — кнопка входа не нужна.
+      if (isVkPlatform()) el.profileLogin.hidden = true;
+      else if (profileIsGuest) el.profileLogin.textContent = t('profile.login');
+    }
     if (el.accountBtn) {
       const profileName = el.profileTitle ? el.profileTitle.textContent : t('profile.guest');
-      el.accountBtn.title = profileIsGuest ? t('header.profileGuest') : t('header.profileNamed', { name: profileName });
-      el.accountBtn.setAttribute('aria-label', profileIsGuest ? t('header.accountGuestAria') : t('header.accountNamedAria', { name: profileName }));
+      if (profileIsGuest) {
+        el.accountBtn.title = vkGuest ? t('header.profileNamed', { name: profileName }) : t('header.profileGuest');
+        el.accountBtn.setAttribute('aria-label', vkGuest ? t('header.accountNamedAria', { name: profileName }) : t('header.accountGuestAria'));
+      } else {
+        el.accountBtn.title = t('header.profileNamed', { name: profileName });
+        el.accountBtn.setAttribute('aria-label', t('header.accountNamedAria', { name: profileName }));
+      }
     }
 
     updateLanguageButton();
@@ -639,6 +671,19 @@
   let adBusy = false;
   let adBusyChar = '';
   let adBusyBg = '';
+  // Реклама ВК технически недоступна (ПК/AdBlock/нет инвентаря):
+  // в этом режиме рекламные этапы можно заменить искрами.
+  let rewardedAdUnavailable = false;
+  const REWARDED_SKIP_PRICE = 500;
+  // Межстраничная реклама: первый показ — не раньше 60 секунд после старта,
+  // далее не чаще одного раза в 180 секунд. После rewarded-ролика держим
+  // паузу 45 секунд, чтобы два ролика не шли подряд.
+  const FIRST_INTERSTITIAL_DELAY_MS = 60000;
+  const INTERSTITIAL_COOLDOWN_MS = 180000;
+  const POST_REWARDED_COOLDOWN_MS = 45000;
+  const GAME_SESSION_STARTED_AT = Date.now();
+  let lastInterstitialAt = 0;
+  let lastRewardedAt = 0;
   let lbMetric = 'sparks';
   let lbRequest = 0;
   let paymentsReady = false;
@@ -791,6 +836,9 @@
       return t('heroes.needLevel', { lvl: char.unlockLevel });
     }
     if (char.unlockAds && !isCharAdReady(char)) {
+      if (rewardedAdUnavailable) {
+        return t('heroes.adFallbackHint', { price: formatNumber(REWARDED_SKIP_PRICE) });
+      }
       return t('heroes.watchFirst', { ads: adPhrase(char.unlockAds - adViewsFor(char)) });
     }
     const price = charUnlockPrice(char);
@@ -1139,8 +1187,18 @@
 
   function applyCloudState(cloudSave) {
     if (!cloudSave || typeof cloudSave !== 'object') return false;
-    const cloudSavedAt = Number(cloudSave.savedAt);
-    if (!Number.isFinite(cloudSavedAt) || cloudSavedAt <= initialLocalSavedAt) return false;
+
+    // Новое устройство/чистый кэш: локальный прогресс пуст, а в облаке есть
+    // достижения игрока — принимаем облако безусловно, игнорируя метку времени.
+    const localIsEmpty = state.clicks === 0 && state.totalEarned === 0 &&
+      state.prestige === 0 && state.level === 1;
+    const cloudHasProgress = Number(cloudSave.clicks) > 0 || Number(cloudSave.totalEarned) > 0 ||
+      Number(cloudSave.prestige) > 0 || Number(cloudSave.level) > 1;
+
+    if (!(localIsEmpty && cloudHasProgress)) {
+      const cloudSavedAt = Number(cloudSave.savedAt);
+      if (!Number.isFinite(cloudSavedAt) || cloudSavedAt <= initialLocalSavedAt) return false;
+    }
 
     state = loadState(JSON.stringify(cloudSave));
     const nextLang = normalizeLang(state.lang) || currentLang;
@@ -2015,17 +2073,22 @@
   }
 
   function applyProfileVisual(name, photo, guest) {
-    const displayName = name || t('profile.guest');
+    const vkGuest = isVkPlatform() && Boolean(guest);
+    // В ВК гость — это авторизованный платформой игрок, который просто
+    // запретил доступ к имени/аватару. Не показываем «Гость» и вход.
+    const displayName = vkGuest ? t('profile.player') : (name || t('profile.guest'));
     profileIsGuest = Boolean(guest);
 
     if (el.profileTitle) el.profileTitle.textContent = displayName;
     if (el.profileStatus) {
-      el.profileStatus.textContent = guest
-        ? t('profile.statusGuest')
-        : t('profile.statusLogged');
+      if (guest) {
+        el.profileStatus.textContent = vkGuest ? t('profile.statusVkGuest') : t('profile.statusGuest');
+      } else {
+        el.profileStatus.textContent = t('profile.statusLogged');
+      }
     }
     if (el.profileLogin) {
-      el.profileLogin.hidden = !guest;
+      el.profileLogin.hidden = !guest || isVkPlatform();
       el.profileLogin.disabled = false;
       el.profileLogin.textContent = t('profile.login');
     }
@@ -2042,7 +2105,9 @@
     }
     if (el.profileAvatarFallback) {
       el.profileAvatarFallback.hidden = hasPhoto;
-      el.profileAvatarFallback.textContent = guest ? '✦' : (displayName.charAt(0).toUpperCase() || '✦');
+      el.profileAvatarFallback.textContent = vkGuest
+        ? (displayName.charAt(0).toUpperCase() || '✦')
+        : (guest ? '✦' : (displayName.charAt(0).toUpperCase() || '✦'));
     }
 
     if (el.accountBtnImg) {
@@ -2056,13 +2121,20 @@
     }
     if (el.accountBtnIcon) el.accountBtnIcon.hidden = hasPhoto;
     if (el.accountBtn) {
-      el.accountBtn.title = guest ? t('header.profileGuest') : t('header.profileNamed', { name: displayName });
-      el.accountBtn.setAttribute('aria-label', guest ? t('header.accountGuestAria') : t('header.accountNamedAria', { name: displayName }));
+      if (guest && !vkGuest) {
+        el.accountBtn.title = t('header.profileGuest');
+        el.accountBtn.setAttribute('aria-label', t('header.accountGuestAria'));
+      } else {
+        el.accountBtn.title = t('header.profileNamed', { name: displayName });
+        el.accountBtn.setAttribute('aria-label', t('header.accountNamedAria', { name: displayName }));
+      }
     }
   }
 
   function setGuestProfile() {
-    applyProfileVisual(t('profile.guest'), '', true);
+    // Во ВКонтакте гость — это игрок без доступа к имени/аватару:
+    // показываем нейтральное имя и не предлагаем вход.
+    applyProfileVisual(isVkPlatform() ? t('profile.player') : t('profile.guest'), '', true);
   }
 
   async function loadPlayerProfile(force = false) {
@@ -2329,6 +2401,14 @@
     if (!state.ads || typeof state.ads !== 'object') state.ads = createAdsState();
     const views = Math.min(char.unlockAds, adViewsFor(char) + 1);
     state.ads[char.id] = views;
+    // Успешный rewarded-просмотр: выдерживаем паузу перед interstitial.
+    lastRewardedAt = Date.now();
+    finishCharAdProgress(index, views);
+  }
+
+  function finishCharAdProgress(index, views) {
+    const char = CHARACTERS[index];
+    if (!char) return;
     const adsComplete = views >= char.unlockAds;
 
     if (adsComplete && isAdOnlyChar(char)) {
@@ -2351,7 +2431,76 @@
     }
 
     renderHeroes();
+    updateShop();
+    updateStats();
     saveState(true, true);
+  }
+
+  function isTechnicalAdFailure(reason) {
+    return reason === 'unavailable' || reason === 'error' || reason === 'timeout';
+  }
+
+  async function requestRewardedAd() {
+    if (!sdk || typeof sdk.showRewarded !== 'function') {
+      await showLocalAd();
+      return { rewarded: true, reason: 'ok' };
+    }
+
+    let rewarded = false;
+    try {
+      rewarded = Boolean(await sdk.showRewarded());
+    } catch (error) {
+      rewarded = false;
+    }
+
+    let reason = rewarded ? 'ok' : 'closed';
+    if (!rewarded && typeof sdk.getLastRewardedOutcome === 'function') {
+      try {
+        const outcome = sdk.getLastRewardedOutcome();
+        if (outcome && outcome.reason) reason = outcome.reason;
+      } catch (error) { /* оставляем ручное закрытие */ }
+    }
+    return { rewarded, reason };
+  }
+
+  function setRewardedAdUnavailable(value) {
+    const next = Boolean(value);
+    if (rewardedAdUnavailable === next) return;
+    rewardedAdUnavailable = next;
+    renderHeroes();
+    updateBackgrounds();
+  }
+
+  async function checkRewardedAvailability() {
+    if (!sdk || typeof sdk.checkRewarded !== 'function') return;
+    try {
+      const available = Boolean(await sdk.checkRewarded());
+      setRewardedAdUnavailable(!available);
+    } catch (error) {
+      /* Не смогли проверить — оставляем основной сценарий с рекламой. */
+    }
+  }
+
+  // Заменяет один недостающий рекламный просмотр за фиксированную цену.
+  function buyAdViewForChar(charId) {
+    const index = charIndexById(charId);
+    const char = CHARACTERS[index];
+    if (!char || !char.unlockAds || state.unlocked[index] || adBusy) return;
+    if (!rewardedAdUnavailable || !isCharLevelReady(char) || isCharAdReady(char)) return;
+
+    if (state.sparks + 0.0001 < REWARDED_SKIP_PRICE) {
+      sfxError();
+      toast(t('heroes.notEnoughAdSkip', { price: formatNumber(REWARDED_SKIP_PRICE) }), 'info');
+      return;
+    }
+
+    state.sparks -= REWARDED_SKIP_PRICE;
+    if (!state.ads || typeof state.ads !== 'object') state.ads = createAdsState();
+    const views = Math.min(char.unlockAds, adViewsFor(char) + 1);
+    state.ads[char.id] = views;
+    toast(t('heroes.adSkippedToast', { price: formatNumber(REWARDED_SKIP_PRICE) }), 'info');
+    sfxPurchase();
+    finishCharAdProgress(index, views);
   }
 
   async function watchRewardedAd(charId) {
@@ -2360,27 +2509,25 @@
     if (!char || !char.unlockAds || state.unlocked[index] || adBusy) return;
     if (!isCharLevelReady(char) || isCharAdReady(char)) return;
 
+    if (rewardedAdUnavailable) {
+      buyAdViewForChar(charId);
+      return;
+    }
+
     adBusy = true;
     adBusyChar = char.id;
     renderHeroes();
 
-    let rewarded = false;
-    try {
-      if (sdk && typeof sdk.showRewarded === 'function') {
-        rewarded = Boolean(await sdk.showRewarded());
-      } else {
-        await showLocalAd();
-        rewarded = true;
-      }
-    } catch (error) {
-      rewarded = false;
-    }
+    const outcome = await requestRewardedAd();
 
     adBusy = false;
     adBusyChar = '';
 
-    if (rewarded) {
+    if (outcome.rewarded) {
       grantAdView(index);
+    } else if (isTechnicalAdFailure(outcome.reason)) {
+      setRewardedAdUnavailable(true);
+      toast(t('heroes.adUnavailableToast'), 'info');
     } else {
       toast(t('heroes.adFailed'), 'info');
       renderHeroes();
@@ -2394,6 +2541,13 @@
     if (!state.bgAds || typeof state.bgAds !== 'object') state.bgAds = createBgAdsState();
     const views = Math.min(bg.unlockAds, bgAdViewsFor(bg) + 1);
     state.bgAds[bg.id] = views;
+    // Успешный rewarded-просмотр: выдерживаем паузу перед interstitial.
+    lastRewardedAt = Date.now();
+    finishBgAdProgress(bg, views);
+  }
+
+  function finishBgAdProgress(bg, views) {
+    if (!bg) return;
     const adsComplete = views >= bg.unlockAds;
 
     if (adsComplete) {
@@ -2420,32 +2574,50 @@
     saveState(true, true);
   }
 
+  function buyBgAdViewForSparks(bgId) {
+    const bg = backgroundById(bgId);
+    if (!bg || !bg.unlockAds || state.backgrounds.owned[bg.id] || adBusy) return;
+    if (!rewardedAdUnavailable || isBgAdReady(bg)) return;
+
+    if (state.sparks + 0.0001 < REWARDED_SKIP_PRICE) {
+      sfxError();
+      toast(t('heroes.notEnoughAdSkip', { price: formatNumber(REWARDED_SKIP_PRICE) }), 'info');
+      return;
+    }
+
+    state.sparks -= REWARDED_SKIP_PRICE;
+    if (!state.bgAds || typeof state.bgAds !== 'object') state.bgAds = createBgAdsState();
+    const views = Math.min(bg.unlockAds, bgAdViewsFor(bg) + 1);
+    state.bgAds[bg.id] = views;
+    toast(t('heroes.adSkippedToast', { price: formatNumber(REWARDED_SKIP_PRICE) }), 'info');
+    sfxPurchase();
+    finishBgAdProgress(bg, views);
+  }
+
   async function watchBackgroundAd(bgId) {
     const bg = backgroundById(bgId);
     if (!bg || !bg.unlockAds || state.backgrounds.owned[bg.id] || adBusy) return;
     if (isBgAdReady(bg)) return;
 
+    if (rewardedAdUnavailable) {
+      buyBgAdViewForSparks(bg.id);
+      return;
+    }
+
     adBusy = true;
     adBusyBg = bg.id;
     updateBackgrounds();
 
-    let rewarded = false;
-    try {
-      if (sdk && typeof sdk.showRewarded === 'function') {
-        rewarded = Boolean(await sdk.showRewarded());
-      } else {
-        await showLocalAd();
-        rewarded = true;
-      }
-    } catch (error) {
-      rewarded = false;
-    }
+    const outcome = await requestRewardedAd();
 
     adBusy = false;
     adBusyBg = '';
 
-    if (rewarded) {
+    if (outcome.rewarded) {
       grantBgAdView(bg.id);
+    } else if (isTechnicalAdFailure(outcome.reason)) {
+      setRewardedAdUnavailable(true);
+      toast(t('heroes.adUnavailableToast'), 'info');
     } else {
       toast(t('heroes.adFailed'), 'info');
       updateBackgrounds();
@@ -2603,7 +2775,10 @@
       const price = charUnlockPrice(char);
       const purchasable = !unlocked && !isDonate && levelReady && adReady;
       const affordable = purchasable && state.sparks + 0.0001 >= price;
-      const showAdButton = !unlocked && !isDonate && Boolean(char.unlockAds) && levelReady && !adReady;
+      const adStageOpen = !unlocked && !isDonate && Boolean(char.unlockAds) && levelReady && !adReady;
+      const showAdButton = adStageOpen && !rewardedAdUnavailable;
+      const showAdSkipButton = adStageOpen && rewardedAdUnavailable;
+      const skipAffordable = state.sparks + 0.0001 >= REWARDED_SKIP_PRICE;
       const classes = 'hero-card' +
         (active ? ' is-active' : '') +
         (unlocked ? '' : ' is-locked') +
@@ -2611,7 +2786,7 @@
         (!unlocked && levelReady ? ' is-level-ready' : '') +
         (purchasable ? ' is-purchasable' : '') +
         (purchasable && affordable ? ' is-affordable' : '') +
-        (!unlocked && char.unlockAds && levelReady && !adReady ? ' is-ad-unlock' : '');
+        (adStageOpen ? (rewardedAdUnavailable ? ' is-ad-skip' : ' is-ad-unlock') : '');
       const lockedBadge = !unlocked && !purchasable
         ? '<span class="hero-lock" aria-hidden="true"><span class="hero-lock-mark">' + LOCK_ICON + '</span><span class="hero-lock-lvl">' + unlockRequirementText(char) + '</span></span>'
         : '';
@@ -2623,7 +2798,9 @@
         } else if (!levelReady) {
           bonus = t('heroes.unlockLevel', { lvl: char.unlockLevel });
         } else if (char.unlockAds && !adReady) {
-          bonus = t('heroes.adsLeft', { left: char.unlockAds - adViews, total: char.unlockAds });
+          bonus = rewardedAdUnavailable
+            ? t('heroes.adFallbackHint', { price: formatNumber(REWARDED_SKIP_PRICE) })
+            : t('heroes.adsLeft', { left: char.unlockAds - adViews, total: char.unlockAds });
         } else {
           bonus = price > 0 ? t('heroes.price', { price: formatNumber(price) }) : t('heroes.free');
         }
@@ -2647,6 +2824,10 @@
           (adBusy && adBusyChar === char.id ? ' disabled' : '') + '>' +
           (adBusy && adBusyChar === char.id ? t('heroes.loading') : t('heroes.watchAd', { done: adViews, total: char.unlockAds })) +
           '</button>';
+      } else if (showAdSkipButton) {
+        actionButton = '<button class="hero-buy-btn hero-ad-skip-btn' + (skipAffordable ? ' is-affordable' : '') + '" type="button" data-ad-skip-hero="' + char.id + '">' +
+          t('heroes.skipAdFor', { price: formatNumber(REWARDED_SKIP_PRICE) }) +
+        '</button>';
       } else if (purchasable) {
         const label = price > 0 ? t('heroes.buyFor', { price: formatNumber(price) }) : t('heroes.unlockFree');
         actionButton = '<button class="hero-buy-btn' + (affordable ? ' is-affordable' : '') + '" type="button" data-buy-hero="' + char.id + '">' +
@@ -2674,7 +2855,19 @@
     if (!el.heroGrid) return;
     CHARACTERS.forEach((char, index) => {
       if (char.donate || char.purchase) return;
-      if (state.unlocked[index] || !isCharReadyToBuy(char)) return;
+      if (state.unlocked[index]) return;
+
+      if (rewardedAdUnavailable && char.unlockAds && !isCharAdReady(char)) {
+        const adCard = el.heroGrid.querySelector('[data-hero="' + index + '"]');
+        if (!adCard) return;
+        const canSkip = state.sparks + 0.0001 >= REWARDED_SKIP_PRICE;
+        adCard.classList.toggle('is-affordable', canSkip);
+        const skipButton = adCard.querySelector('[data-ad-skip-hero]');
+        if (skipButton) skipButton.classList.toggle('is-affordable', canSkip);
+        return;
+      }
+
+      if (!isCharReadyToBuy(char)) return;
       const card = el.heroGrid.querySelector('[data-hero="' + index + '"]');
       if (!card) return;
       const affordable = state.sparks + 0.0001 >= charUnlockPrice(char);
@@ -2814,16 +3007,19 @@
       const adViews = bgAdViewsFor(bg);
       const adReady = isBgAdReady(bg);
       const showAd = !isOwned && isAdBg && !adReady;
+      const adSkipMode = showAd && rewardedAdUnavailable;
       const bonusValue = Number(bg.bonus) || 0;
       const reqChar = bg.requiredChar ? charById(bg.requiredChar) : null;
       const reqLocked = backgroundCharLocked(bg);
       const canBuy = !isOwned && !isDonateBg && !reqLocked && !showAd && state.sparks >= (Number(bg.price) || 0);
+      const canSkipAd = adSkipMode && state.sparks + 0.0001 >= REWARDED_SKIP_PRICE;
 
       card.classList.toggle('is-active', isActive);
       card.classList.toggle('is-locked', !isOwned);
       card.classList.toggle('is-char-locked', reqLocked);
-      card.classList.toggle('can-buy', canBuy);
+      card.classList.toggle('can-buy', canBuy || canSkipAd);
       card.classList.toggle('is-ad-unlock', showAd);
+      card.classList.toggle('is-ad-skip', adSkipMode);
 
       const stateNode = card.querySelector('[data-bg-state]');
       const bonusNode = card.querySelector('[data-bg-bonus]');
@@ -2883,7 +3079,9 @@
         if (isActive) actionNode.textContent = t('bg.active');
         else if (isOwned) actionNode.textContent = t('bg.select');
         else if (isDonateBg) actionNode.textContent = t('bg.toDonate');
-        else if (showAd) actionNode.textContent = t('bg.locked');
+        else if (showAd) actionNode.textContent = adSkipMode
+          ? t('heroes.skipAdFor', { price: formatNumber(REWARDED_SKIP_PRICE) })
+          : t('bg.locked');
         else if (reqLocked) actionNode.textContent = t('bg.locked');
         else if (isFree) actionNode.textContent = t('bg.take');
         else if (canBuy) actionNode.textContent = t('bg.buy');
@@ -2893,9 +3091,12 @@
       if (adRowNode) adRowNode.hidden = !showAd;
       if (adButtonNode) {
         adButtonNode.disabled = adBusy && adBusyBg === bg.id;
+        adButtonNode.classList.toggle('is-skip', adSkipMode);
         adButtonNode.textContent = adBusy && adBusyBg === bg.id
           ? t('heroes.loading')
-          : t('heroes.watchAd', { done: adViews, total: bg.unlockAds });
+          : (adSkipMode
+            ? t('heroes.skipAdFor', { price: formatNumber(REWARDED_SKIP_PRICE) })
+            : t('heroes.watchAd', { done: adViews, total: bg.unlockAds }));
       }
     }
   }
@@ -2905,7 +3106,8 @@
     if (!bg) return;
 
     if (!state.backgrounds.owned[bg.id] && isAdOnlyBackground(bg) && !isBgAdReady(bg)) {
-      watchBackgroundAd(bg.id);
+      if (rewardedAdUnavailable) buyBgAdViewForSparks(bg.id);
+      else watchBackgroundAd(bg.id);
       return;
     }
 
@@ -2993,7 +3195,33 @@
     el.prestigeBtn.textContent = available ? t('prestige.btn') : t('prestige.needName', { name: charName(LAST_CHAR) });
   }
 
-  function switchTab(tab) {
+  function canShowInterstitialNow() {
+    if (!sdk || typeof sdk.showInterstitial !== 'function') return false;
+    if (isPurchased('no_ads')) return false;
+    if (adBusy) return false;
+
+    const now = Date.now();
+    // Не показываем при запуске: первый ролик — только через минуту.
+    if (now - GAME_SESSION_STARTED_AT < FIRST_INTERSTITIAL_DELAY_MS) return false;
+    if (lastInterstitialAt !== 0 && now - lastInterstitialAt < INTERSTITIAL_COOLDOWN_MS) return false;
+    // После ролика за вознаграждение выдерживаем отдельную паузу.
+    if (lastRewardedAt !== 0 && now - lastRewardedAt < POST_REWARDED_COOLDOWN_MS) return false;
+    if (!el.modal.hidden) return false;
+    if (el.profileModal && !el.profileModal.hidden) return false;
+    if (el.adOverlay && !el.adOverlay.hidden) return false;
+    return true;
+  }
+
+  // Межстраничная реклама — только в естественных паузах геймплея.
+  function maybeShowInterstitial() {
+    if (!canShowInterstitialNow()) return false;
+    // Кулдаун отсчитываем от попытки, чтобы не показывать два ролика подряд.
+    lastInterstitialAt = Date.now();
+    void sdk.showInterstitial();
+    return true;
+  }
+
+  function switchTab(tab, options) {
     if (!isTabAllowed(tab)) return;
     currentTab = tab;
     state.tab = tab;
@@ -3022,6 +3250,9 @@
       lbRequest += 1;
     }
     saveState();
+
+    const allowInterstitial = !options || options.interstitial !== false;
+    if (allowInterstitial) maybeShowInterstitial();
   }
 
   /* ===== Быстрый доступ и таблица лидеров ===== */
@@ -3738,7 +3969,9 @@
     openModal({
       title: t('prestige.modalTitle'),
       icon: '✦',
-      text: t('prestige.modalText', { next }),
+      text: ENABLE_DONATE
+        ? t('prestige.modalText', { next })
+        : t('prestige.modalTextNoDonate', { next }),
       confirmText: t('prestige.confirm'),
       cancelText: t('prestige.cancel'),
       onConfirm: doPrestige
@@ -3789,7 +4022,9 @@
     sfxPrestige();
     toast(t('prestige.toast', { mult: formatMult(1 + 0.5 * state.prestige) }), 'achievement');
     checkAchievements();
-    switchTab('shop');
+    switchTab('shop', { interstitial: false });
+    // Перерождение — естественная пауза: показываем межстраничную рекламу.
+    maybeShowInterstitial();
   }
 
   function updateFever(dt) {
@@ -3959,6 +4194,12 @@
         return;
       }
 
+      const adSkipButton = event.target.closest('[data-ad-skip-hero]');
+      if (adSkipButton) {
+        buyAdViewForChar(adSkipButton.dataset.adSkipHero);
+        return;
+      }
+
       const buyButton = event.target.closest('[data-buy-hero]');
       if (buyButton) {
         buyCharacter(buyButton.dataset.buyHero);
@@ -3983,7 +4224,7 @@
 
     el.heroGrid.addEventListener('keydown', (event) => {
       if (event.key !== ' ' && event.key !== 'Enter') return;
-      if (event.target.closest('[data-ad-hero], [data-buy-hero], [data-donate-hero]')) return;
+      if (event.target.closest('[data-ad-hero], [data-ad-skip-hero], [data-buy-hero], [data-donate-hero]')) return;
       const card = event.target.closest('[data-hero]');
       if (!card) return;
       event.preventDefault();
@@ -4127,6 +4368,9 @@
 
     try {
       await sdk.init();
+      // Проверяем доступность rewarded-рекламы сразу после инициализации,
+      // не дожидаясь остальных (необязательных) вызовов SDK.
+      void checkRewardedAvailability();
       await initCloudPlayer();
       if (!state.langManual) {
         const platformLang = normalizeLang(await sdk.getLanguage());
@@ -4152,6 +4396,9 @@
   /* ===== Запуск ===== */
   function init() {
     const offline = offlineSnapshot();
+
+    // Во ВКонтакте оставляем безопасную зону под системную капсулу.
+    document.body.classList.toggle('platform-vk', isVkPlatform());
 
     if (sdk) {
       if (typeof sdk.setPauseHandler === 'function') {
