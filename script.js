@@ -232,6 +232,8 @@
     updateTop(true);
     updateStats();
     updateFeverButton(true);
+    renderQuests();
+    updateGiftUI();
     updateAudioButtons();
     updateCombo();
     updateProfileStats();
@@ -276,7 +278,24 @@
 
   const SAVE_KEY = 'zvezdnye-podrugi-save-v2';
   const LEGACY_SAVE_KEY = 'zvezdnye-podrugi-save-v1';
-  const TAB_IDS = ['shop', 'heroes', 'backgrounds', 'achievements', 'leaderboard', 'prestige'];
+  const TAB_IDS = ['shop', 'heroes', 'backgrounds', 'achievements', 'quests', 'leaderboard', 'prestige'];
+
+  const AFFECTION_MAX_LEVEL = 10;
+  const AFFECTION_BONUS_PER_LEVEL = 0.02;
+
+  const GIFTS = {
+    coffee: { id: 'coffee', costBase: 300, affection: 25 },
+    flowers: { id: 'flowers', costBase: 1200, affection: 120 },
+    crystal: { id: 'crystal', costBase: 4000, affection: 450 }
+  };
+  const GIFT_IDS = Object.keys(GIFTS);
+
+  const DAILY_QUESTS = {
+    clicks: { id: 'clicks', target: 150, rewardBase: 200 },
+    comets: { id: 'comets', target: 2, rewardBase: 450 },
+    gifts: { id: 'gifts', target: 2, rewardBase: 600 }
+  };
+  const DAILY_QUEST_IDS = Object.keys(DAILY_QUESTS);
   function isTabAllowed(tab) {
     return tab === 'donate' ? ENABLE_DONATE : TAB_IDS.includes(tab);
   }
@@ -295,15 +314,15 @@
       name: 'Сила клика',
       icon: '✦',
       color: '#8ff0c5',
-      baseCost: 25,
+      baseCost: 40,
       max: 50,
-      desc: () => '+2 к клику · сейчас +' + (5 + 2 * state.shop.click) + upgradeMaxSuffix('click')
+      desc: () => '+1 к клику · сейчас +' + (2 + 1 * state.shop.click) + upgradeMaxSuffix('click')
     },
     auto: {
       name: 'Автоклик',
       icon: '⟳',
       color: '#7ce7ff',
-      baseCost: 120,
+      baseCost: 200,
       max: 20,
       desc: () => '+1 искра в секунду · сейчас ' + formatRate(autoPerSecond()) + '/с' + upgradeMaxSuffix('auto')
     },
@@ -311,7 +330,7 @@
       name: 'Шанс крита',
       icon: '✧',
       color: '#ff9ecb',
-      baseCost: 300,
+      baseCost: 500,
       max: 20,
       desc: () => '+1,5% к шансу · сейчас ' + formatPercent(critChance()) + upgradeMaxSuffix('critChance')
     },
@@ -319,7 +338,7 @@
       name: 'Мощь крита',
       icon: '✹',
       color: '#ffb347',
-      baseCost: 500,
+      baseCost: 850,
       max: 20,
       desc: () => '+0,25× к мощи · сейчас ' + formatMult(critMultiplier()) + upgradeMaxSuffix('critPower')
     },
@@ -327,7 +346,7 @@
       name: 'Лихорадка',
       icon: '⚡',
       color: '#ffd36e',
-      baseCost: 1500,
+      baseCost: 15000,
       max: 5,
       desc: () => (state.shop.fever === 0
         ? 'Открывает бустер ×2 на 15 секунд'
@@ -337,9 +356,9 @@
       name: 'Опыт',
       icon: '✿',
       color: '#ffc3e3',
-      baseCost: 600,
+      baseCost: 4000,
       max: 20,
-      desc: () => '+15% к опыту · сейчас +' + (15 * state.shop.wisdom) + '%' + upgradeMaxSuffix('wisdom')
+      desc: () => '+8% к опыту · сейчас +' + (8 * state.shop.wisdom) + '%' + upgradeMaxSuffix('wisdom')
     }
   };
 
@@ -359,7 +378,7 @@
     const suffix = upgradeMaxSuffix(id);
     const entry = upgradeEntry(id);
     if (id === 'click') {
-      return interpolate(entry[1] || '', { value: 5 + 2 * level }) + suffix;
+      return interpolate(entry[1] || '', { value: 2 + 1 * level }) + suffix;
     }
     if (id === 'auto') {
       return interpolate(entry[1] || '', { rate: formatRate(autoPerSecond()) }) + suffix;
@@ -378,7 +397,7 @@
       }) + suffix;
     }
     if (id === 'wisdom') {
-      return interpolate(entry[1] || '', { percent: 15 * level }) + suffix;
+      return interpolate(entry[1] || '', { percent: 8 * level }) + suffix;
     }
     return entry[1] || (UPGRADES[id] && typeof UPGRADES[id].desc === 'function' ? UPGRADES[id].desc() : '');
   }
@@ -425,6 +444,67 @@
 
   function createUnlockedState() {
     return CHARACTERS.map((_, index) => index === 0);
+  }
+
+  function createAffectionState() {
+    const affection = {};
+    for (const char of CHARACTERS) affection[char.id] = { level: 1, xp: 0 };
+    return affection;
+  }
+
+  function affectionThreshold(level) {
+    return 50 * Math.max(1, Math.min(AFFECTION_MAX_LEVEL - 1, Math.floor(Number(level) || 1)));
+  }
+
+  function todayKey(date = new Date()) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return year + '-' + month + '-' + day;
+  }
+
+  function createDailyState(date = todayKey()) {
+    const quests = {};
+    for (const id of DAILY_QUEST_IDS) quests[id] = { progress: 0, claimed: false };
+    return { date, quests };
+  }
+
+  function sanitizeAffection(raw) {
+    const result = createAffectionState();
+    if (!raw || typeof raw !== 'object') return result;
+
+    for (const char of CHARACTERS) {
+      const saved = raw[char.id];
+      if (!saved || typeof saved !== 'object') continue;
+      let level = Math.max(1, Math.min(AFFECTION_MAX_LEVEL, Math.floor(Number(saved.level) || 1)));
+      let xp = Math.max(0, Math.floor(Number(saved.xp) || 0));
+
+      while (level < AFFECTION_MAX_LEVEL && xp >= affectionThreshold(level)) {
+        xp -= affectionThreshold(level);
+        level += 1;
+      }
+      if (level >= AFFECTION_MAX_LEVEL) {
+        level = AFFECTION_MAX_LEVEL;
+        xp = 0;
+      }
+      result[char.id] = { level, xp };
+    }
+    return result;
+  }
+
+  function sanitizeDaily(raw) {
+    const result = createDailyState();
+    if (!raw || typeof raw !== 'object' || raw.date !== todayKey()) return result;
+    if (!raw.quests || typeof raw.quests !== 'object') return result;
+
+    for (const id of DAILY_QUEST_IDS) {
+      const saved = raw.quests[id];
+      if (!saved || typeof saved !== 'object') continue;
+      const def = DAILY_QUESTS[id];
+      result.quests[id].progress = Math.max(0, Math.min(def.target, Math.floor(Number(saved.progress) || 0)));
+      result.quests[id].claimed = Boolean(saved.claimed);
+    }
+    return result;
   }
 
   function createAdsState() {
@@ -496,11 +576,14 @@
       bestLevel: 1,
       clicks: 0,
       crits: 0,
+      cometsCaught: 0,
       purchases: 0,
       feverUses: 0,
       prestige: 0,
       playTime: 0,
       shop: createShopState(),
+      affection: createAffectionState(),
+      daily: createDailyState(),
       unlocked: createUnlockedState(),
       ads: createAdsState(),
       bgAds: createBgAdsState(),
@@ -513,6 +596,7 @@
       tab: 'shop',
       lang: browserLanguage(),
       langManual: false,
+      lastInviteRewardAt: 0,
       savedAt: 0
     };
   }
@@ -547,10 +631,13 @@
       base.bestLevel = Math.max(base.level, Math.floor(num(data.bestLevel, 1, 1)));
       base.clicks = Math.floor(num(data.clicks));
       base.crits = Math.floor(num(data.crits));
+      base.cometsCaught = Math.floor(num(data.cometsCaught));
       base.purchases = Math.floor(num(data.purchases));
       base.feverUses = Math.floor(num(data.feverUses));
       base.prestige = Math.floor(num(data.prestige));
       base.playTime = num(data.playTime);
+      base.affection = sanitizeAffection(data.affection);
+      base.daily = sanitizeDaily(data.daily);
 
       if (data.paid && typeof data.paid === 'object') {
         for (const product of DONATE_PRODUCTS) {
@@ -638,6 +725,7 @@
       base.tab = isTabAllowed(data.tab) ? data.tab : 'shop';
       base.lang = normalizeLang(data.lang) || base.lang;
       base.langManual = Boolean(data.langManual);
+      base.lastInviteRewardAt = num(data.lastInviteRewardAt);
       base.savedAt = num(data.savedAt);
       return base;
     } catch (error) {
@@ -662,6 +750,7 @@
   let lastAchUpdate = 0;
   let lastTopUpdate = 0;
   let lastAchCheck = 0;
+  let lastDailyCheck = 0;
   let lastProfileUpdate = 0;
   let lastClickSave = 0;
   let lastToastText = '';
@@ -671,10 +760,39 @@
   let adBusy = false;
   let adBusyChar = '';
   let adBusyBg = '';
+
+  // Звёздная комета: таймер идёт только в активной игре, полёт — 5,5 секунды.
+  const COMET_MIN_DELAY = 20;
+  const COMET_MAX_DELAY = 30;
+  const COMET_FLIGHT_TIME = 5.5;
+  const COMET_CLICK_REWARD = 12;
+  const COMET_AUTO_REWARD_SECONDS = 10;
+  const COMET_MIN_REWARD = 40;
+  const COMET_FEVER_CUT = 25;
+  const cometState = {
+    active: false,
+    elapsed: 0,
+    duration: COMET_FLIGHT_TIME,
+    points: null,
+    size: 60
+  };
+  let cometTimer = randomCometDelay();
+
+  // Облачко реплик: показывается на 3,2 с, затем пауза 5,5 с.
+  const speechState = {
+    visible: false,
+    hideTimer: 0,
+    token: 0,
+    cooldownUntil: 0,
+    currentNode: null,
+    nodes: new Set()
+  };
   // Реклама ВК технически недоступна (ПК/AdBlock/нет инвентаря):
   // в этом режиме рекламные этапы можно заменить искрами.
   let rewardedAdUnavailable = false;
   const REWARDED_SKIP_PRICE = 500;
+  const INVITE_REWARD_BASE = 250;
+  const INVITE_REWARD_COOLDOWN_MS = 60 * 60 * 1000;
   // Межстраничная реклама: первый показ — не раньше 60 секунд после старта,
   // далее не чаще одного раза в 180 секунд. После rewarded-ролика держим
   // паузу 45 секунд, чтобы два ролика не шли подряд.
@@ -872,6 +990,12 @@
     xpFill: document.getElementById('xp-fill'),
     xpNext: document.getElementById('xp-next'),
     stage: document.getElementById('stage'),
+    stageTop: document.querySelector('.stage-top'),
+    stageBottom: document.querySelector('.stage-bottom'),
+    cometLayer: document.getElementById('comet-layer'),
+    cometNode: document.getElementById('star-comet'),
+    speechBubble: document.getElementById('speech-bubble'),
+    speechText: document.getElementById('speech-text'),
     characterArea: document.getElementById('character-area'),
     characterWrap: document.getElementById('character-wrap'),
     characterImg: document.getElementById('character-img'),
@@ -879,6 +1003,16 @@
     clickHint: document.getElementById('click-hint'),
     charName: document.getElementById('char-name'),
     charBonus: document.getElementById('char-bonus'),
+    nameplate: document.getElementById('nameplate'),
+    charAffection: document.getElementById('char-affection'),
+    affectionFill: document.getElementById('affection-fill'),
+    giftBtn: document.getElementById('gift-btn'),
+    giftPopover: document.getElementById('gift-popover'),
+    giftClose: document.getElementById('gift-close'),
+    giftTitle: document.getElementById('gift-title'),
+    questList: document.getElementById('quest-list'),
+    questSummary: document.getElementById('quest-summary'),
+    questTabCount: document.getElementById('quest-tab-count'),
     clickStat: document.getElementById('click-stat'),
     autoStat: document.getElementById('auto-stat'),
     bgStat: document.getElementById('bg-stat'),
@@ -938,6 +1072,8 @@
     profileTitle: document.getElementById('profile-title'),
     profileStatus: document.getElementById('profile-status'),
     profileLogin: document.getElementById('profile-login'),
+    profileShare: document.getElementById('profile-share'),
+    profileInvite: document.getElementById('profile-invite'),
     profileTotalEarned: document.getElementById('profile-total-earned'),
     profileClicks: document.getElementById('profile-clicks'),
     profileCrits: document.getElementById('profile-crits'),
@@ -1052,22 +1188,52 @@
   }
 
   function xpNeeded(level) {
-    return Math.round(60 * Math.pow(level, 1.25));
+    return Math.round(100 * Math.pow(level, 1.95));
   }
 
   function upgradeCost(def, level) {
-    return Math.floor(def.baseCost * Math.pow(1.15, level));
+    return Math.floor(def.baseCost * Math.pow(1.32, level));
+  }
+
+  function affectionEntry(charId) {
+    if (!state.affection || typeof state.affection !== 'object') state.affection = createAffectionState();
+    let entry = state.affection[charId];
+    if (!entry || typeof entry !== 'object') {
+      entry = { level: 1, xp: 0 };
+      state.affection[charId] = entry;
+    }
+    entry.level = Math.max(1, Math.min(AFFECTION_MAX_LEVEL, Math.floor(Number(entry.level) || 1)));
+    entry.xp = Math.max(0, Math.floor(Number(entry.xp) || 0));
+    if (entry.level >= AFFECTION_MAX_LEVEL) entry.xp = 0;
+    return entry;
+  }
+
+  function affectionInfo(charId) {
+    const entry = affectionEntry(charId);
+    const maxed = entry.level >= AFFECTION_MAX_LEVEL;
+    const need = maxed ? 0 : affectionThreshold(entry.level);
+    const percent = maxed ? 1 : Math.max(0, Math.min(1, entry.xp / need));
+    return { level: entry.level, xp: entry.xp, need, percent, maxed };
+  }
+
+  function affectionBonus() {
+    if (!state || !state.affection) return 0;
+    let total = 0;
+    for (const char of CHARACTERS) {
+      const entry = state.affection[char.id];
+      if (!entry) continue;
+      const level = Math.max(1, Math.min(AFFECTION_MAX_LEVEL, Math.floor(Number(entry.level) || 1)));
+      total += (level - 1) * AFFECTION_BONUS_PER_LEVEL;
+    }
+    return total;
   }
 
   function globalMultiplier() {
-    return (1 + 0.5 * state.prestige) *
-      (1 + charBonus('all')) *
-      (1 + backgroundBonus()) *
-      (1 + collectionBonus());
+    return (1 + 0.5 * state.prestige) * (1 + charBonus('all') + backgroundBonus() + collectionBonus() + affectionBonus());
   }
 
   function clickPower() {
-    return (5 + 2 * state.shop.click) * (1 + charBonus('click'));
+    return (2 + 1 * state.shop.click) * (1 + charBonus('click'));
   }
 
   function clickGain() {
@@ -1108,7 +1274,53 @@
   }
 
   function wisdomMultiplier() {
-    return 1 + 0.15 * state.shop.wisdom;
+    return 1 + 0.08 * state.shop.wisdom;
+  }
+
+  function addAffectionXp(charId, amount) {
+    const entry = affectionEntry(charId);
+    let remaining = Math.max(0, Math.floor(Number(amount) || 0));
+    let levels = 0;
+
+    if (entry.level >= AFFECTION_MAX_LEVEL) {
+      return { levels: 0, level: entry.level };
+    }
+
+    while (remaining > 0 && entry.level < AFFECTION_MAX_LEVEL) {
+      const room = Math.max(1, affectionThreshold(entry.level) - entry.xp);
+      if (remaining >= room) {
+        remaining -= room;
+        entry.level += 1;
+        entry.xp = 0;
+        levels += 1;
+      } else {
+        entry.xp += remaining;
+        remaining = 0;
+      }
+    }
+
+    if (entry.level >= AFFECTION_MAX_LEVEL) entry.xp = 0;
+    return { levels, level: entry.level };
+  }
+
+  function giftCost(gift) {
+    const level = Math.max(1, Math.floor(Number(state.level) || 1));
+    return Math.max(1, Math.floor(gift.costBase * level));
+  }
+
+  function questReward(id) {
+    const def = DAILY_QUESTS[id];
+    if (!def) return 0;
+    return Math.max(1, Math.floor(def.rewardBase * Math.max(1, Math.floor(Number(state.level) || 1))));
+  }
+
+  function refreshDailyIfNeeded() {
+    const today = todayKey();
+    if (!state.daily || typeof state.daily !== 'object' || state.daily.date !== today) {
+      state.daily = createDailyState(today);
+      return true;
+    }
+    return false;
   }
 
   /* ===== Сохранение ===== */
@@ -1242,6 +1454,9 @@
     applyCharacter(true);
     applyBackground(true);
     renderHeroes();
+    renderQuests();
+    updateGiftUI();
+    updateAffectionUI();
     updateShop();
     updateStats();
     updateTop(true);
@@ -1703,6 +1918,8 @@
   }
 
   function pauseForVisibility() {
+    hideSpeech();
+    closeGiftPopover();
     if (sound.musicFadeTimer) {
       window.clearInterval(sound.musicFadeTimer);
       sound.musicFadeTimer = 0;
@@ -1725,6 +1942,15 @@
       (el.modal && !el.modal.hidden) ||
       (el.profileModal && !el.profileModal.hidden)
     );
+  }
+
+  function isAdOverlayOpen() {
+    return Boolean(el.adOverlay && !el.adOverlay.hidden);
+  }
+
+  // Комета и облачко живут только в активной игре без модальных окон.
+  function canShowSceneOverlays() {
+    return !paused && !document.hidden && !isAnyModalOpen() && !isAdOverlayOpen();
   }
 
   function startGameplay() {
@@ -1892,6 +2118,19 @@
     window.setTimeout(() => node.remove(), 1050);
   }
 
+  function spawnFloatText(x, y, text, isCrit = false) {
+    const node = document.createElement('div');
+    node.className = 'float-num' + (isCrit ? ' crit' : '');
+
+    const value = document.createElement('span');
+    value.textContent = text;
+    node.appendChild(value);
+    node.style.left = Math.round(x) + 'px';
+    node.style.top = Math.round(y) + 'px';
+    el.fxLayer.appendChild(node);
+    window.setTimeout(() => node.remove(), 1050);
+  }
+
   function spawnSparks(x, y, isCrit, count) {
     const total = count || (isCrit ? 14 : 8);
     for (let i = 0; i < total; i++) {
@@ -1960,6 +2199,334 @@
     spawnSparks(rect.left + rect.width / 2, rect.top + rect.height * 0.45, isCrit, isCrit ? 18 : 12);
   }
 
+  /* ===== Звёздная комета ===== */
+  function randomCometDelay() {
+    return COMET_MIN_DELAY + Math.random() * (COMET_MAX_DELAY - COMET_MIN_DELAY);
+  }
+
+  function buildCometPath(width, height) {
+    const pad = 70;
+    const roll = Math.random();
+    let start;
+    let end;
+
+    if (roll < 0.42) {
+      start = { x: -pad, y: height * (0.1 + Math.random() * 0.62) };
+      end = { x: width + pad, y: height * (0.08 + Math.random() * 0.7) };
+    } else if (roll < 0.76) {
+      start = { x: width + pad, y: height * (0.1 + Math.random() * 0.6) };
+      end = { x: -pad, y: height * (0.1 + Math.random() * 0.68) };
+    } else {
+      start = { x: width * (0.12 + Math.random() * 0.76), y: -pad };
+      end = { x: width * (0.08 + Math.random() * 0.84), y: height + pad };
+    }
+
+    const dx = end.x - start.x;
+    const dy = end.y - start.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const nx = -dy / length;
+    const ny = dx / length;
+    const bend = (Math.random() * 2 - 1) * Math.min(width, height) * 0.16;
+
+    return [
+      start,
+      { x: start.x + dx * 0.3 + nx * bend, y: start.y + dy * 0.3 + ny * bend },
+      { x: start.x + dx * 0.7 + nx * bend * 0.55, y: start.y + dy * 0.7 + ny * bend * 0.55 },
+      end
+    ];
+  }
+
+  function cometPointAt(points, progress) {
+    const t = Math.max(0, Math.min(1, progress));
+    const mt = 1 - t;
+    const a = mt * mt * mt;
+    const b = 3 * mt * mt * t;
+    const c = 3 * mt * t * t;
+    const d = t * t * t;
+    const p0 = points[0];
+    const p1 = points[1];
+    const p2 = points[2];
+    const p3 = points[3];
+
+    const x = a * p0.x + b * p1.x + c * p2.x + d * p3.x;
+    const y = a * p0.y + b * p1.y + c * p2.y + d * p3.y;
+    const dx = 3 * mt * mt * (p1.x - p0.x) + 6 * mt * t * (p2.x - p1.x) + 3 * t * t * (p3.x - p2.x);
+    const dy = 3 * mt * mt * (p1.y - p0.y) + 6 * mt * t * (p2.y - p1.y) + 3 * t * t * (p3.y - p2.y);
+
+    return { x, y, angle: Math.atan2(dy, dx) * 180 / Math.PI };
+  }
+
+  function positionCometAt(progress) {
+    if (!el.cometNode || !cometState.points) return;
+    const point = cometPointAt(cometState.points, progress);
+    const half = (cometState.size || 60) / 2;
+    el.cometNode.style.transform = 'translate3d(' +
+      (point.x - half).toFixed(2) + 'px, ' +
+      (point.y - half).toFixed(2) + 'px, 0) rotate(' +
+      point.angle.toFixed(2) + 'deg)';
+  }
+
+  function spawnComet() {
+    if (!el.stage || !el.cometNode || cometState.active) return;
+    const width = el.stage.clientWidth;
+    const height = el.stage.clientHeight;
+    if (width < 140 || height < 140) {
+      cometTimer = 5;
+      return;
+    }
+
+    el.cometNode.hidden = false;
+    cometState.size = el.cometNode.offsetWidth || 60;
+    cometState.points = buildCometPath(width, height);
+    cometState.elapsed = 0;
+    cometState.duration = COMET_FLIGHT_TIME;
+    cometState.active = true;
+    cometTimer = randomCometDelay();
+
+    el.cometNode.classList.remove('is-visible');
+    positionCometAt(0);
+    void el.cometNode.offsetWidth;
+    el.cometNode.classList.add('is-visible');
+  }
+
+  function endComet() {
+    cometState.active = false;
+    cometState.points = null;
+    if (el.cometNode) {
+      el.cometNode.classList.remove('is-visible');
+      el.cometNode.hidden = true;
+    }
+  }
+
+  function updateComet(dt) {
+    if (!canShowSceneOverlays()) return;
+
+    cometTimer -= dt;
+    if (!cometState.active) {
+      if (cometTimer <= 0) spawnComet();
+      return;
+    }
+
+    cometState.elapsed += dt;
+    const progress = Math.min(1, cometState.elapsed / cometState.duration);
+    positionCometAt(progress);
+
+    if (progress > 0.9 && el.cometNode) {
+      el.cometNode.classList.remove('is-visible');
+    }
+
+    if (progress >= 1) endComet();
+  }
+
+  function grantCometReward(x, y) {
+    // Лихорадка открыта и перезаряжается — ускоряем её вместо искр.
+    if (state.shop.fever > 0 && feverCooldown >= 1) {
+      const cut = Math.min(COMET_FEVER_CUT, feverCooldown);
+      feverCooldown = Math.max(0, feverCooldown - cut);
+      const seconds = Math.max(1, Math.round(cut));
+      updateFeverButton(true);
+      spawnFloatText(x, y, t('comet.floatCooldown', { time: seconds }), false);
+      toast(t('comet.toastCooldown', { time: seconds }), 'comet');
+      return;
+    }
+
+    const reward = Math.max(
+      clickGain() * COMET_CLICK_REWARD,
+      autoPerSecond() * COMET_AUTO_REWARD_SECONDS,
+      COMET_MIN_REWARD * globalMultiplier()
+    );
+    const amount = Math.max(1, Math.round(reward));
+
+    addSparks(amount, true);
+    bumpCurrency();
+    spawnFloatText(x, y, '+' + formatNumber(amount), true);
+    toast(t('comet.toastSparks', { value: formatNumber(amount) }), 'comet');
+  }
+
+  function catchComet(event) {
+    if (event) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    if (!cometState.active || !el.cometNode) return;
+
+    const rect = el.cometNode.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+
+    endComet();
+    state.cometsCaught = (Number(state.cometsCaught) || 0) + 1;
+    recordQuestProgress('comets', 1);
+    hasInteracted = true;
+
+    spawnSparks(centerX, centerY, true, 26);
+    flashCrit();
+
+    const burst = document.createElement('span');
+    burst.className = 'comet-burst';
+    burst.style.left = Math.round(centerX) + 'px';
+    burst.style.top = Math.round(centerY) + 'px';
+    el.fxLayer.appendChild(burst);
+    window.setTimeout(() => burst.remove(), 720);
+
+    playLevelSound();
+    tone(1320, 0.1, 'sine', 0.05);
+    tone(1760, 0.14, 'triangle', 0.04, 0.06);
+    tone(2200, 0.18, 'sine', 0.03, 0.12);
+
+    grantCometReward(centerX, centerY);
+    showSpeech('comet', { force: true });
+    updateTop(true);
+    saveState();
+  }
+
+  /* ===== Облачко девушки ===== */
+  function pickSpeechLine(key) {
+    const dictionaries = [langDict(currentLang), I18N_DATA.en, I18N_DATA.ru];
+    for (const dictionary of dictionaries) {
+      const list = dictionary && dictionary.speech && dictionary.speech[key];
+      if (Array.isArray(list) && list.length > 0) {
+        return list[Math.floor(Math.random() * list.length)];
+      }
+    }
+    return '';
+  }
+
+  function girlSpeechKey() {
+    const char = activeCharacter();
+    return char && char.id ? char.id : 'midoria';
+  }
+
+  function positionSpeechBubble(node) {
+    if (!node || !el.stage) return;
+    const stageRect = el.stage.getBoundingClientRect();
+    const width = node.offsetWidth;
+    const height = node.offsetHeight;
+    if (!width || !height) return;
+
+    const stageWidth = stageRect.width;
+    const stageHeight = stageRect.height;
+    const pad = 8;
+    const statsBottom = el.stageTop
+      ? el.stageTop.getBoundingClientRect().bottom - stageRect.top
+      : 52;
+    const bottomTop = el.stageBottom
+      ? el.stageBottom.getBoundingClientRect().top - stageRect.top
+      : stageHeight - 60;
+
+    const charRect = el.characterImg ? el.characterImg.getBoundingClientRect() : null;
+    const charTop = charRect && charRect.height > 0 ? charRect.top - stageRect.top : stageHeight * 0.2;
+    const charHeight = charRect && charRect.height > 0 ? charRect.height : stageHeight * 0.6;
+    const charLeft = charRect && charRect.width > 0 ? charRect.left - stageRect.left : stageWidth * 0.2;
+    const charWidth = charRect && charRect.width > 0 ? charRect.width : stageWidth * 0.55;
+
+    // Держим облачко на уровне головы/верхнего плеча, справа от девушки.
+    const rightAligned = Math.max(pad, stageWidth - width - pad);
+    const charRight = charLeft + charWidth;
+    const besideCharacter = charRight + 14 + width <= stageWidth - pad;
+    const left = besideCharacter ? charRight + 14 : rightAligned;
+    const topLimit = Math.max(pad, statsBottom + 6);
+    const bottomLimit = Math.min(stageHeight - pad, bottomTop - 8);
+
+    const faceLeft = charLeft + charWidth * 0.28;
+    const faceRight = charLeft + charWidth * 0.72;
+    const faceBottom = charTop + charHeight * 0.34;
+
+    let top = charTop + charHeight * 0.24;
+    const overlapsFaceX = left < faceRight && left + width > faceLeft;
+    if (overlapsFaceX) top = Math.max(top, faceBottom + 6);
+    if (top < topLimit) top = topLimit;
+
+    // Хвостик уходит вниз ещё примерно на 24 px — не задеваем нижнюю панель.
+    const tailAllowance = 24;
+    if (top + height + tailAllowance > bottomLimit) {
+      top = Math.max(pad, bottomLimit - height - tailAllowance);
+    }
+    if (top < topLimit) top = topLimit;
+
+    node.style.left = Math.round(left) + 'px';
+    node.style.top = Math.round(top) + 'px';
+  }
+
+  function createSpeechClone(text) {
+    if (!el.speechBubble || !el.stage) return null;
+    const clone = el.speechBubble.cloneNode(true);
+    clone.removeAttribute('id');
+    const identified = clone.querySelectorAll('[id]');
+    for (const node of identified) node.removeAttribute('id');
+    clone.removeAttribute('hidden');
+    clone.classList.remove('is-visible', 'is-leaving');
+    clone.classList.add('is-clone');
+    clone.setAttribute('aria-hidden', 'false');
+    const textNode = clone.querySelector('.speech-text');
+    if (textNode) textNode.textContent = text;
+    el.stage.appendChild(clone);
+    return clone;
+  }
+
+  function leaveSpeechNode(node) {
+    if (!node || node.dataset.leaving === 'true') return;
+    node.dataset.leaving = 'true';
+    node.classList.remove('is-visible');
+    node.classList.add('is-leaving');
+    node.setAttribute('aria-hidden', 'true');
+    if (speechState.currentNode === node) speechState.currentNode = null;
+    window.setTimeout(() => {
+      speechState.nodes.delete(node);
+      if (node.parentNode) node.parentNode.removeChild(node);
+    }, 260);
+  }
+
+  function showSpeech(key, options = {}) {
+    if (!el.speechBubble || !el.stage) return false;
+    if (!canShowSceneOverlays()) return false;
+
+    const now = performance.now();
+    if (!speechState.visible && now < speechState.cooldownUntil && !options.force) return false;
+
+    const text = pickSpeechLine(key);
+    if (!text) return false;
+
+    speechState.token += 1;
+    const token = speechState.token;
+    window.clearTimeout(speechState.hideTimer);
+    speechState.hideTimer = 0;
+
+    // Все предыдущие облачка мягко улетают вверх, новое рисуется поверх.
+    for (const node of Array.from(speechState.nodes)) leaveSpeechNode(node);
+
+    const node = createSpeechClone(text);
+    if (!node) return false;
+
+    speechState.nodes.add(node);
+    speechState.currentNode = node;
+    speechState.visible = true;
+    positionSpeechBubble(node);
+    void node.offsetWidth;
+    node.classList.add('is-visible');
+
+    speechState.hideTimer = window.setTimeout(() => {
+      if (token !== speechState.token) return;
+      leaveSpeechNode(node);
+      speechState.visible = false;
+      speechState.cooldownUntil = performance.now() + 5500;
+    }, 3200);
+
+    return true;
+  }
+
+  function hideSpeech() {
+    window.clearTimeout(speechState.hideTimer);
+    speechState.hideTimer = 0;
+    speechState.token += 1;
+    speechState.visible = false;
+    speechState.currentNode = null;
+    if (!speechState.nodes || speechState.nodes.size === 0) return;
+
+    speechState.cooldownUntil = performance.now() + 5500;
+    for (const node of Array.from(speechState.nodes)) leaveSpeechNode(node);
+  }
+
   /* ===== Уведомления ===== */
   const toastQueue = [];
   let toastBusy = false;
@@ -1988,7 +2555,8 @@
       level: '↑',
       unlock: '✧',
       achievement: '★',
-      fever: '⚡'
+      fever: '⚡',
+      comet: '☄'
     };
 
     const node = document.createElement('div');
@@ -2018,6 +2586,7 @@
 
   /* ===== Окно подтверждения ===== */
   function openModal(options) {
+    closeGiftPopover();
     el.modalTitle.textContent = options.title || '';
     el.modalText.textContent = options.text || '';
     el.modalIcon.textContent = options.icon || '✦';
@@ -2199,6 +2768,7 @@
 
   function openProfileModal() {
     if (!el.profileModal) return;
+    closeGiftPopover();
     updateProfileStats();
     el.profileModal.hidden = false;
     syncGameplayState();
@@ -2209,6 +2779,78 @@
   function closeProfileModal() {
     if (el.profileModal) el.profileModal.hidden = true;
     syncGameplayState();
+  }
+
+  async function handleProfileShare() {
+    const button = el.profileShare;
+    if (!button || button.disabled) return;
+
+    if (!sdk || typeof sdk.share !== 'function') {
+      toast(t('profile.shareFailed'), 'info');
+      return;
+    }
+
+    const char = activeCharacter();
+    const text = t('profile.shareText', {
+      level: state.level,
+      girl: char ? charName(char) : ''
+    });
+    const link = window.location && window.location.href ? window.location.href : '';
+
+    button.disabled = true;
+    try {
+      const shared = await sdk.share(text, link);
+      if (shared) {
+        sfxUnlock();
+        toast(t('profile.shareSuccess'), 'unlock');
+      } else {
+        toast(t('profile.shareFailed'), 'info');
+      }
+    } catch (error) {
+      toast(t('profile.shareFailed'), 'info');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function handleProfileInvite() {
+    const button = el.profileInvite;
+    if (!button || button.disabled) return;
+
+    const now = Date.now();
+    const lastReward = Math.max(0, Number(state.lastInviteRewardAt) || 0);
+    if (lastReward > 0 && now - lastReward < INVITE_REWARD_COOLDOWN_MS) {
+      toast(t('profile.inviteCooldown'), 'info');
+      return;
+    }
+
+    if (!sdk || typeof sdk.inviteFriends !== 'function') {
+      toast(t('profile.inviteFailed'), 'info');
+      return;
+    }
+
+    button.disabled = true;
+    try {
+      const invited = await sdk.inviteFriends();
+      if (!invited) {
+        toast(t('profile.inviteFailed'), 'info');
+        return;
+      }
+
+      const bonus = Math.max(1, Math.floor(INVITE_REWARD_BASE * Math.max(1, state.level)));
+      state.lastInviteRewardAt = Date.now();
+      addSparks(bonus, true);
+      bumpCurrency();
+      updateTop(true);
+      updateShop();
+      sfxUnlock();
+      toast(t('profile.inviteSuccess', { value: formatNumber(bonus) }), 'unlock');
+      saveState(true, true);
+    } catch (error) {
+      toast(t('profile.inviteFailed'), 'info');
+    } finally {
+      button.disabled = false;
+    }
   }
 
   /* ===== Прогресс ===== */
@@ -2227,6 +2869,8 @@
       state.bestLevel = Math.max(state.bestLevel, state.level);
       updateTop(true);
       renderPrestige();
+      updateQuestsUI();
+      updateGiftUI();
       playLevelSound();
       burstAtStageCenter(false);
       toast(t('level.gain', { lvl: state.level }), 'level');
@@ -2240,7 +2884,7 @@
     if (!Number.isFinite(amount) || amount <= 0) return;
     state.sparks += amount;
     state.totalEarned += amount;
-    if (withXp) addXp(amount * wisdomMultiplier());
+    if (withXp) addXp(amount * 0.55 * wisdomMultiplier());
   }
 
   function unlockCharacter(index, silent = false) {
@@ -2723,6 +3367,171 @@
     el.feverBtn.setAttribute('aria-label', aria);
   }
 
+  function updateAffectionUI() {
+    const char = activeCharacter();
+    if (!char) return;
+    const info = affectionInfo(char.id);
+
+    if (el.charAffection) {
+      el.charAffection.textContent = t('affection.level', { level: info.level });
+    }
+    if (el.affectionFill) {
+      el.affectionFill.style.width = (info.percent * 100).toFixed(1) + '%';
+    }
+    if (el.nameplate) {
+      el.nameplate.classList.toggle('is-max', info.maxed);
+      el.nameplate.setAttribute('aria-label', t('affection.aria', { name: charName(char), level: info.level }));
+    }
+
+    const badge = el.heroGrid
+      ? el.heroGrid.querySelector('[data-affection-hero="' + state.active + '"]')
+      : null;
+    if (badge) badge.textContent = t('affection.heroLevel', { level: info.level });
+  }
+
+  function questIconSvg(id) {
+    if (id === 'clicks') {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<circle cx="12" cy="12" r="4.2"/>' +
+        '<path d="M12 2.4v2.6M12 19v2.6M2.4 12h2.6M19 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9"/>' +
+        '</svg>';
+    }
+    if (id === 'comets') {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M14.6 2.8l1.7 4.7 4.7 1.7-4.7 1.7-1.7 4.7-1.7-4.7-4.7-1.7 4.7-1.7z"/>' +
+        '<path d="M4.2 19.8l4.8-4.8M3.3 14.5l2-.7M9.5 20.7l-.7 2M8.3 10.2l-2 .7"/>' +
+        '</svg>';
+    }
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<rect x="3.8" y="9.5" width="16.4" height="10.7" rx="2.1"/>' +
+      '<path d="M12 9.5v10.7M3.8 13.5h16.4"/>' +
+      '<path d="M12 9.5C9.6 5 5.3 6.3 5.8 8.7c.4 1.9 3.6 1.1 6.2.8zM12 9.5c2.4-4.5 6.7-3.2 6.2-.8-.4 1.9-3.6 1.1-6.2.8z"/>' +
+      '</svg>';
+  }
+
+  function renderQuests() {
+    if (!el.questList) return;
+    refreshDailyIfNeeded();
+    if (!state.daily || !state.daily.quests) state.daily = createDailyState();
+
+    el.questList.innerHTML = DAILY_QUEST_IDS.map((id) => {
+      const def = DAILY_QUESTS[id];
+      return '<article class="quest-card" data-quest-card="' + id + '">' +
+        '<span class="quest-icon" aria-hidden="true">' + questIconSvg(id) + '</span>' +
+        '<div class="quest-body">' +
+          '<div class="quest-head">' +
+            '<h3 class="quest-name">' + t('quests.' + id) + '</h3>' +
+            '<span class="quest-reward" data-quest-reward="' + id + '"></span>' +
+          '</div>' +
+          '<p class="quest-desc">' + t('quests.' + id + 'Desc') + '</p>' +
+          '<div class="quest-progress">' +
+            '<span class="quest-bar"><i data-quest-fill="' + id + '"></i></span>' +
+            '<span class="quest-count" data-quest-count="' + id + '"></span>' +
+          '</div>' +
+        '</div>' +
+        '<button class="quest-claim" type="button" data-quest-claim="' + id + '" aria-label="' + t('quests.claim') + ' — ' + t('quests.' + id) + '" disabled>' + t('quests.claim') + '</button>' +
+      '</article>';
+    }).join('');
+
+    updateQuestsUI();
+  }
+
+  function updateQuestsUI() {
+    if (refreshDailyIfNeeded()) {
+      // После полуночи карточки перерисовываются при следующем открытии вкладки.
+    }
+
+    let done = 0;
+    let ready = 0;
+
+    for (const id of DAILY_QUEST_IDS) {
+      const def = DAILY_QUESTS[id];
+      const quest = state.daily && state.daily.quests && state.daily.quests[id]
+        ? state.daily.quests[id]
+        : { progress: 0, claimed: false };
+      const value = Math.max(0, Math.min(def.target, Number(quest.progress) || 0));
+      const complete = value >= def.target;
+      const claimable = complete && !quest.claimed;
+
+      if (complete) done += 1;
+      if (claimable) ready += 1;
+
+      if (!el.questList) continue;
+      const card = el.questList.querySelector('[data-quest-card="' + id + '"]');
+      if (!card) continue;
+
+      card.classList.toggle('is-complete', complete);
+      card.classList.toggle('is-claimed', Boolean(quest.claimed));
+
+      const fill = card.querySelector('[data-quest-fill]');
+      if (fill) fill.style.width = ((value / def.target) * 100).toFixed(1) + '%';
+
+      const count = card.querySelector('[data-quest-count]');
+      if (count) {
+        count.textContent = t('quests.progress', {
+          current: formatNumber(value),
+          target: formatNumber(def.target)
+        });
+      }
+
+      const reward = card.querySelector('[data-quest-reward]');
+      if (reward) reward.textContent = t('quests.reward', { value: formatNumber(questReward(id)) });
+
+      const button = card.querySelector('[data-quest-claim]');
+      if (button) {
+        button.disabled = !claimable;
+        button.classList.toggle('is-ready', claimable);
+        button.textContent = quest.claimed ? t('quests.claimed') : t('quests.claim');
+        button.setAttribute('aria-label', (quest.claimed ? t('quests.claimed') : t('quests.claim')) + ' — ' + t('quests.' + id));
+      }
+    }
+
+    if (el.questSummary) {
+      el.questSummary.textContent = t('quests.summary', {
+        done,
+        total: DAILY_QUEST_IDS.length,
+        ready
+      });
+    }
+    if (el.questTabCount) {
+      el.questTabCount.textContent = ready + '/' + DAILY_QUEST_IDS.length;
+      el.questTabCount.classList.toggle('is-ready', ready > 0);
+    }
+  }
+
+  function placeGiftPopover() {
+    if (!el.stage || !el.stageBottom) return;
+    const height = el.stageBottom.getBoundingClientRect().height;
+    if (height > 0) el.stage.style.setProperty('--stage-bottom-h', Math.round(height) + 'px');
+  }
+
+  function updateGiftUI() {
+    const char = activeCharacter();
+    const maxed = char ? affectionInfo(char.id).maxed : false;
+
+    if (el.giftTitle) {
+      el.giftTitle.textContent = t('gifts.title', { name: char ? charName(char) : '' });
+    }
+    if (el.giftBtn) el.giftBtn.setAttribute('aria-label', t('gifts.openAria'));
+    if (!el.giftPopover) return;
+
+    for (const id of GIFT_IDS) {
+      const gift = GIFTS[id];
+      const cost = giftCost(gift);
+      const priceNode = el.giftPopover.querySelector('[data-gift-price="' + id + '"]');
+      if (priceNode) priceNode.textContent = formatNumber(cost);
+
+      const effectNode = el.giftPopover.querySelector('[data-gift-effect="' + id + '"]');
+      if (effectNode) effectNode.textContent = t('gifts.effect', { value: gift.affection });
+
+      const option = el.giftPopover.querySelector('[data-gift="' + id + '"]');
+      if (!option) continue;
+      option.classList.toggle('is-unaffordable', !maxed && state.sparks + 0.0001 < cost);
+      option.title = maxed ? t('gifts.maxed') : t('gifts.' + id);
+      option.setAttribute('aria-label', t('gifts.priceAria', { price: formatNumber(cost) }) + ' · ' + t('gifts.' + id));
+    }
+  }
+
   function buildShop() {
     el.shopList.innerHTML = Object.keys(UPGRADES).map((id) => {
       const def = UPGRADES[id];
@@ -2842,6 +3651,7 @@
         '</span>' +
         (active ? '<span class="hero-active-mark" aria-hidden="true">✓</span>' : '') +
         '<span class="hero-name">' + charName(char) + '</span>' +
+        '<span class="hero-affection" data-affection-hero="' + index + '">' + t('affection.heroLevel', { level: affectionInfo(char.id).level }) + '</span>' +
         '<span class="hero-bonus">' + bonus + '</span>' +
         footHtml +
         actionButton +
@@ -2887,6 +3697,7 @@
     el.charName.textContent = charName(char);
     el.charBonus.textContent = '«' + charTitle(char) + '» · ' + charBonusText(char);
     el.characterImg.alt = t('heroes.imgAlt', { name: charName(char) });
+    updateAffectionUI();
 
     const targetSrc = char.file;
     if (instant || el.characterImg.getAttribute('src') === targetSrc) {
@@ -2918,6 +3729,8 @@
     updateStats();
     updateTop(true);
     tone(740, 0.08, 'sine', 0.035);
+    const chosen = CHARACTERS[index];
+    if (chosen) showSpeech(chosen.id, { force: true });
     saveState();
   }
 
@@ -3223,6 +4036,7 @@
 
   function switchTab(tab, options) {
     if (!isTabAllowed(tab)) return;
+    closeGiftPopover();
     currentTab = tab;
     state.tab = tab;
 
@@ -3240,6 +4054,7 @@
 
     if (tab === 'donate') renderDonate();
     if (tab === 'achievements') updateAchievements();
+    if (tab === 'quests') renderQuests();
     if (tab === 'backgrounds') updateBackgrounds();
     if (tab === 'prestige') renderPrestige();
     if (tab === 'shop') updateShop();
@@ -3797,6 +4612,142 @@
 
   /* ===== Действия игрока ===== */
 
+  function gainAffection(charId, amount, source = 'click') {
+    const entry = affectionEntry(charId);
+    if (!entry || entry.level >= AFFECTION_MAX_LEVEL) {
+      return { levels: 0, level: entry ? entry.level : 1 };
+    }
+
+    const result = addAffectionXp(charId, amount);
+    updateAffectionUI();
+
+    if (result.levels > 0) {
+      const char = charById(charId);
+      celebrateVoice();
+      playLevelSound();
+      tone(1175, 0.12, 'sine', 0.045, 0.02);
+      tone(1568, 0.16, 'triangle', 0.035, 0.1);
+      showSpeech('affectionUp', { force: true });
+      toast(t('affection.levelUpToast', {
+        name: char ? charName(char) : '',
+        level: result.level
+      }), 'achievement');
+      updateStats();
+      updateTop(true);
+    } else if (source === 'gift') {
+      celebrateVoice();
+      tone(1046, 0.1, 'sine', 0.04);
+      tone(1318, 0.14, 'triangle', 0.03, 0.07);
+      showSpeech('giftThanks', { force: true });
+    }
+
+    return result;
+  }
+
+  function recordQuestProgress(id, amount = 1) {
+    if (refreshDailyIfNeeded()) updateQuestsUI();
+    const def = DAILY_QUESTS[id];
+    if (!def || !state.daily || !state.daily.quests || !state.daily.quests[id]) return;
+
+    const quest = state.daily.quests[id];
+    if (quest.claimed) return;
+
+    const before = Math.max(0, Math.min(def.target, Number(quest.progress) || 0));
+    const next = Math.min(def.target, before + Math.max(0, Math.floor(amount)));
+    if (next === before) return;
+
+    quest.progress = next;
+    updateQuestsUI();
+
+    if (before < def.target && next >= def.target) {
+      toast(t('quests.readyToast', { name: t('quests.' + id) }), 'achievement');
+    }
+  }
+
+  function claimQuest(id) {
+    refreshDailyIfNeeded();
+    const def = DAILY_QUESTS[id];
+    const quest = state.daily && state.daily.quests ? state.daily.quests[id] : null;
+    if (!def || !quest || quest.claimed || quest.progress < def.target) return;
+
+    quest.claimed = true;
+    const reward = questReward(id);
+
+    addSparks(reward, true);
+    bumpCurrency();
+    sfxAchievement();
+    tone(988, 0.1, 'sine', 0.045);
+    tone(1318, 0.14, 'triangle', 0.035, 0.06);
+    toast(t('quests.claimedToast', { value: formatNumber(reward) }), 'achievement');
+
+    updateQuestsUI();
+    updateTop(true);
+    updateShop();
+    checkAchievements();
+    saveState(true, true);
+  }
+
+  function buyGift(id) {
+    const gift = GIFTS[id];
+    const char = activeCharacter();
+    if (!gift || !char) return;
+
+    const info = affectionInfo(char.id);
+    if (info.maxed) {
+      toast(t('gifts.maxed'), 'info');
+      return;
+    }
+
+    const cost = giftCost(gift);
+    if (state.sparks + 0.0001 < cost) {
+      sfxError();
+      toast(t('gifts.notEnough'), 'info');
+      return;
+    }
+
+    state.sparks -= cost;
+    sfxPurchase();
+    gainAffection(char.id, gift.affection, 'gift');
+    recordQuestProgress('gifts', 1);
+    toast(t('gifts.bought', {
+      name: t('gifts.' + id),
+      value: gift.affection
+    }), 'unlock');
+
+    updateShop();
+    updateStats();
+    updateTop(true);
+    updateGiftUI();
+    closeGiftPopover(true);
+    saveState();
+  }
+
+  function openGiftPopover() {
+    if (!el.giftPopover || !el.giftBtn) return;
+    updateGiftUI();
+    placeGiftPopover();
+    el.giftPopover.hidden = false;
+    el.giftBtn.setAttribute('aria-expanded', 'true');
+    window.setTimeout(() => {
+      if (!el.giftPopover || el.giftPopover.hidden) return;
+      const first = el.giftPopover.querySelector('.gift-option:not(:disabled)');
+      if (first) first.focus({ preventScroll: true });
+    }, 30);
+  }
+
+  function closeGiftPopover(returnFocus = false) {
+    if (!el.giftPopover || el.giftPopover.hidden) return;
+    el.giftPopover.hidden = true;
+    if (el.giftBtn) el.giftBtn.setAttribute('aria-expanded', 'false');
+    if (returnFocus && el.giftBtn) el.giftBtn.focus({ preventScroll: true });
+  }
+
+  function toggleGiftPopover() {
+    if (!el.giftPopover) return;
+    if (el.giftPopover.hidden) openGiftPopover();
+    else closeGiftPopover(true);
+  }
+
   function bumpCurrency() {
     el.sparksValue.classList.remove('bump');
     void el.sparksValue.offsetWidth;
@@ -3831,6 +4782,7 @@
 
     if (isCrit) {
       flashCrit();
+      showSpeech(girlSpeechKey());
     }
 
     if (state.clicks === 1) {
@@ -3839,7 +4791,12 @@
 
     if (maybePlayGirlVoice()) {
       celebrateVoice();
+      showSpeech(girlSpeechKey());
     }
+
+    const affectionChar = activeCharacter();
+    if (affectionChar) gainAffection(affectionChar.id, isCrit ? 3 : 1, 'click');
+    recordQuestProgress('clicks', 1);
 
     checkAchievements();
     updateTop(true);
@@ -3914,7 +4871,7 @@
     }
 
     feverRemaining = feverDuration();
-    feverCooldown = feverDuration() + 30;
+    feverCooldown = feverDuration() + 180;
     state.feverUses += 1;
     document.body.classList.add('fever');
     updateFeverButton(true);
@@ -3923,6 +4880,7 @@
     burstAtStageCenter(true);
     flashCrit();
     toast(t('stage.feverActivated', { mult: formatMult(feverMultiplier()), time: feverDuration() }), 'fever');
+    showSpeech('fever', { force: true });
     checkAchievements();
     saveState();
   }
@@ -4011,6 +4969,9 @@
     updateStats();
     updateTop(true);
     updateFeverButton(true);
+    updateGiftUI();
+    updateQuestsUI();
+    closeGiftPopover();
     renderPrestige();
     updateAchievements();
     updateBackgrounds();
@@ -4110,6 +5071,17 @@
     }
 
     updateFever(dt);
+    updateComet(dt);
+
+    if (now - lastDailyCheck > 5000) {
+      lastDailyCheck = now;
+      if (refreshDailyIfNeeded()) {
+        updateQuestsUI();
+        if (currentTab === 'quests') renderQuests();
+        toast(t('quests.resetToast'), 'info');
+        saveState();
+      }
+    }
 
     const diff = state.sparks - shownSparks;
     if (Math.abs(diff) < 0.5) {
@@ -4126,6 +5098,7 @@
       updateShop();
       updateBackgrounds();
       updateHeroAffordability();
+      if (el.giftPopover && !el.giftPopover.hidden) updateGiftUI();
     }
 
     if (now - lastAchUpdate > 650) {
@@ -4279,6 +5252,38 @@
     el.feverBtn.addEventListener('click', activateFever);
     el.prestigeBtn.addEventListener('click', askPrestige);
 
+    if (el.giftBtn) el.giftBtn.addEventListener('click', toggleGiftPopover);
+    if (el.giftClose) el.giftClose.addEventListener('click', () => closeGiftPopover(true));
+    if (el.giftPopover) {
+      el.giftPopover.addEventListener('click', (event) => {
+        const option = event.target.closest('[data-gift]');
+        if (!option || option.disabled) return;
+        buyGift(option.dataset.gift);
+      });
+    }
+    if (el.questList) {
+      el.questList.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-quest-claim]');
+        if (!button || button.disabled) return;
+        claimQuest(button.dataset.questClaim);
+      });
+    }
+
+    if (el.cometNode) {
+      el.cometNode.addEventListener('pointerdown', catchComet);
+      el.cometNode.addEventListener('click', catchComet);
+    }
+
+    window.addEventListener('resize', () => {
+      for (const node of speechState.nodes) {
+        if (node.dataset.leaving !== 'true') positionSpeechBubble(node);
+      }
+      if (el.giftPopover && !el.giftPopover.hidden) placeGiftPopover();
+      if (cometState.active) {
+        positionCometAt(Math.min(1, cometState.elapsed / cometState.duration));
+      }
+    });
+
     el.modalCancel.addEventListener('click', closeModal);
     el.modalConfirm.addEventListener('click', () => {
       const action = modalAction;
@@ -4292,6 +5297,8 @@
     if (el.accountBtn) el.accountBtn.addEventListener('click', openProfileModal);
     if (el.profileClose) el.profileClose.addEventListener('click', closeProfileModal);
     if (el.profileLogin) el.profileLogin.addEventListener('click', loginToAccount);
+    if (el.profileShare) el.profileShare.addEventListener('click', handleProfileShare);
+    if (el.profileInvite) el.profileInvite.addEventListener('click', handleProfileInvite);
     if (el.profileModal) {
       el.profileModal.addEventListener('click', (event) => {
         if (event.target === el.profileModal) closeProfileModal();
@@ -4300,9 +5307,20 @@
 
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') return;
+      if (el.giftPopover && !el.giftPopover.hidden) {
+        closeGiftPopover(true);
+        return;
+      }
       if (el.profileModal && !el.profileModal.hidden) closeProfileModal();
       else if (!el.modal.hidden) closeModal();
     });
+
+    document.addEventListener('pointerdown', (event) => {
+      if (!el.giftPopover || el.giftPopover.hidden) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest('#gift-popover, #gift-btn')) return;
+      closeGiftPopover();
+    }, true);
 
     document.addEventListener('contextmenu', (event) => event.preventDefault());
     document.addEventListener('dragstart', (event) => event.preventDefault());
@@ -4421,6 +5439,8 @@
     buildShop();
     buildAchievementsList();
     renderHeroes();
+    renderQuests();
+    updateGiftUI();
     buildBackgrounds();
     applyCharacter(true);
     applyBackground(true);

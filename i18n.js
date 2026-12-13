@@ -86,7 +86,14 @@ window.GAME_I18N.ru = {
     feverCooldownToast: 'Лихорадка будет готова через {time} с',
     feverActivated: 'Лихорадка! {mult} к доходу на {time} с'
   },
+  comet: {
+    "aria": "Поймать звёздную комету",
+    "toastSparks": "Комета поймана! +{value} искр",
+    "toastCooldown": "Комета поймана! Лихорадка готова раньше на {time} с",
+    "floatCooldown": "−{time} с"
+  },
   tabs: {
+    quests: "Задания",
     shop: 'Улучшения',
     heroes: 'Девушки',
     backgrounds: 'Фоны',
@@ -109,12 +116,12 @@ window.GAME_I18N.ru = {
     feverUnlocked: 'Лихорадка открыта! Бустер ждёт на сцене.'
   },
   upgrades: {
-    click: ['Сила клика', '+2 к клику · сейчас +{value}'],
+    click: ['Сила клика', '+1 к клику · сейчас +{value}'],
     auto: ['Автоклик', '+1 искра в секунду · сейчас {rate}/с'],
     critChance: ['Шанс крита', '+1,5% к шансу · сейчас {chance}'],
     critPower: ['Мощь крита', '+0,25× к мощи · сейчас {mult}'],
     fever: ['Лихорадка', 'Открывает бустер ×2 на 15 секунд', '+0,5× и +2 с · сейчас {mult} / {time} с'],
-    wisdom: ['Опыт', '+15% к опыту · сейчас +{percent}%']
+    wisdom: ['Опыт', '+8% к опыту · сейчас +{percent}%']
   },
   heroes: {
     title: 'Галерея девушек',
@@ -289,7 +296,16 @@ window.GAME_I18N.ru = {
     loginOnly: 'Вход в аккаунт доступен только во ВКонтакте',
     loginFailed: 'Вход не выполнен',
     loginSuccess: 'Вы вошли в аккаунт ВКонтакте',
-    loginError: 'Не удалось войти в аккаунт'
+    loginError: 'Не удалось войти в аккаунт',
+    socialAria: "Социальные действия",
+    shareBtn: "Поделиться",
+    inviteBtn: "Пригласить друга",
+    shareText: "Я на {level} уровне в «Мои аниме девушки»! Сейчас со мной — {girl}. Присоединяйся!",
+    shareSuccess: "Спасибо, что делишься игрой!",
+    inviteSuccess: "Приглашение отправлено! Бонус: +{value} искр.",
+    inviteCooldown: "Приглашение уже отправлено. Новый бонус — не раньше чем через час.",
+    shareFailed: "Не удалось поделиться. Попробуй ещё раз.",
+    inviteFailed: "Не удалось отправить приглашение."
   },
   ad: {
     badge: 'Демо-реклама',
@@ -311,6 +327,141 @@ window.GAME_I18N.ru = {
   },
   language: {
     current: 'Язык: {name}'
+  },
+  speech: {
+    "midoria": [
+      "Как хорошо, что ты рядом ✦",
+      "Согрею тебя тёплым светом!",
+      "Ещё немного — и звёзды засияют ярче.",
+      "Твой клик — мой любимый ритм."
+    ],
+    "saki": [
+      "Нья! Удача уже мурлычет.",
+      "Поймал комету? Это я нашептала!",
+      "Ещё клик — и девять жизней счастья.",
+      "Хвостик чувствует: нам везёт!"
+    ],
+    "funky": [
+      "Эй, темп хороший! Не тормози!",
+      "Прыжок — и мы выше облаков!",
+      "Скейт до звёзд? Легко!",
+      "Кайф! Ещё разок!"
+    ],
+    "kristie": [
+      "Ключ подходит идеально.",
+      "Всё работает как часы. Почти.",
+      "Гайка за гайкой — и готово!",
+      "Не сломай мой любимый механизм, ладно?"
+    ],
+    "mavis": [
+      "Эксперимент номер семь удался!",
+      "Любопытство — мой главный двигатель.",
+      "Формула счастья почти выведена.",
+      "Ой… это должно было сверкнуть, а не взорваться."
+    ],
+    "selesta": [
+      "Звёздная пыль слушается меня.",
+      "Магия любит щедрых.",
+      "Ещё один клик — и заклинание готово.",
+      "Тише… слышишь шёпот звёзд?"
+    ],
+    "neon": [
+      "Подключение стабильно. Погнали!",
+      "Мой поток быстрее света!",
+      "Кибер-сердце бьётся в такт.",
+      "Ещё пинг — и рекорд наш!"
+    ],
+    "pompom": [
+      "Порядок на сцене — залог успеха!",
+      "Комета? Зафиксировано и поймано!",
+      "Не нарушаем правила — побеждаем красиво.",
+      "Внимание: уровень милоты превышен!"
+    ],
+    "kira": [
+      "Цель захвачена. Продолжаем!",
+      "Дисциплина — моё второе имя.",
+      "Отличный удар! Так держать!",
+      "Стройся, звёзды, мы идём!"
+    ],
+    "aurora": [
+      "Элегантность — тоже сила.",
+      "Звёзды сегодня на нашей стороне.",
+      "Не забывай: у успеха есть стиль.",
+      "Аплодисменты? Я не против."
+    ],
+    "akane": [
+      "Решение принято: побеждаем!",
+      "Лидер всегда идёт первым.",
+      "Голосую за ещё один клик!",
+      "Сцена слушается меня. И тебя!"
+    ],
+    "lumi": [
+      "Звёздная привилегия активирована ✦",
+      "Сияй ярче — ты этого достоин.",
+      "Мой свет всегда с тобой.",
+      "Особенный гость? Это ты!"
+    ],
+    "comet": [
+      "Комета! Лови её скорее!",
+      "Звезда летит прямо к тебе ✦",
+      "Такая яркая… не упусти!"
+    ],
+    "fever": [
+      "Лихорадка! Доход взлетает!",
+      "Чувствуешь этот жар?",
+      "Разгоняемся до самых звёзд!"
+    ],
+    "giftThanks": [
+      "Спасибо за подарок! Ты самый внимательный.",
+      "Как приятно! Я это запомню.",
+      "Мне очень нравится! Спасибо ✦"
+    ],
+    "affectionUp": [
+      "Наша дружба стала крепче!",
+      "С тобой мне всё теплее ✦",
+      "Чувствуешь? Мы стали ближе!"
+    ]
+  },
+  affection: {
+    "level": "♥ Ур. {level}",
+    "heroLevel": "♥ Ур. {level}/10",
+    "aria": "Симпатия девушки {name}: уровень {level} из 10",
+    "levelUpToast": "Симпатия выросла: {name}, уровень {level}!",
+    "max": "Максимум"
+  },
+  gifts: {
+    "button": "Подарок",
+    "openAria": "Открыть подарки для девушки",
+    "closeAria": "Закрыть подарки",
+    "title": "Подарки: {name}",
+    "coffee": "Сладкий кофе",
+    "flowers": "Букет цветов",
+    "crystal": "Звёздный кристалл",
+    "effect": "+{value} симпатии",
+    "bought": "{name}: +{value} симпатии",
+    "notEnough": "Недостаточно искр для подарка",
+    "maxed": "У девушки максимальная симпатия",
+    "priceAria": "Подарить за {price} искр"
+  },
+  quests: {
+    "title": "Задания дня",
+    "intro": "Каждый день — три новых задания. Награды растут вместе с уровнем.",
+    "summary": "Выполнено {done} из {total} · готово к сбору: {ready}",
+    "clicks": "Утреннее тепло",
+    "clicksDesc": "Сделай 150 кликов по девушке.",
+    "comets": "Охотник за звёздами",
+    "cometsDesc": "Поймай 2 звёздные кометы.",
+    "gifts": "Знак внимания",
+    "giftsDesc": "Подари 2 подарка девушкам.",
+    "reward": "Награда: ✦ {value}",
+    "claim": "Забрать",
+    "claimed": "Получено",
+    "progress": "{current} / {target}",
+    "ready": "Готово к сбору",
+    "readyToast": "Задание выполнено: {name}",
+    "claimedToast": "Награда получена: +{value} искр",
+    "reset": "Новые задания дня!",
+    "resetToast": "Задания дня обновились"
   },
   chars: {
     midoria: ['Мидория', 'Тёплый вайб', '+15% к силе клика'],
@@ -450,7 +601,14 @@ window.GAME_I18N.en = {
     feverCooldownToast: 'Fever will be ready in {time}s',
     feverActivated: 'Fever! {mult} income for {time}s'
   },
+  comet: {
+    "aria": "Catch the star comet",
+    "toastSparks": "Comet caught! +{value} sparks",
+    "toastCooldown": "Comet caught! Fever ready {time}s sooner",
+    "floatCooldown": "−{time}s"
+  },
   tabs: {
+    quests: "Quests",
     shop: 'Upgrades',
     heroes: 'Girls',
     backgrounds: 'Backgrounds',
@@ -473,12 +631,12 @@ window.GAME_I18N.en = {
     feverUnlocked: 'Fever unlocked! The booster is waiting on stage.'
   },
   upgrades: {
-    click: ['Tap power', '+2 to tap · now +{value}'],
+    click: ['Tap power', '+1 to tap · now +{value}'],
     auto: ['Auto-click', '+1 spark per second · now {rate}/s'],
     critChance: ['Crit chance', '+1.5% chance · now {chance}'],
     critPower: ['Crit power', '+0.25× power · now {mult}'],
     fever: ['Fever', 'Unlocks a ×2 booster for 15 seconds', '+0.5× and +2s · now {mult} / {time}s'],
-    wisdom: ['Experience', '+15% XP · now +{percent}%']
+    wisdom: ['Experience', '+8% XP · now +{percent}%']
   },
   heroes: {
     title: 'Girl Gallery',
@@ -653,7 +811,16 @@ window.GAME_I18N.en = {
     loginOnly: 'Sign-in is available only in VK',
     loginFailed: 'Sign-in was not completed',
     loginSuccess: 'Signed in to VK',
-    loginError: 'Could not sign in'
+    loginError: 'Could not sign in',
+    socialAria: "Social actions",
+    shareBtn: "Share",
+    inviteBtn: "Invite a friend",
+    shareText: "I am level {level} in My Anime Girls! My girl right now is {girl}. Join me!",
+    shareSuccess: "Thanks for sharing the game!",
+    inviteSuccess: "Invitation sent! Bonus: +{value} sparks.",
+    inviteCooldown: "An invitation has already been sent. The next bonus will be available in an hour.",
+    shareFailed: "Could not share. Please try again.",
+    inviteFailed: "Could not send the invitation."
   },
   ad: {
     badge: 'Demo ad',
@@ -675,6 +842,141 @@ window.GAME_I18N.en = {
   },
   language: {
     current: 'Language: {name}'
+  },
+  speech: {
+    "midoria": [
+      "So glad you are here ✦",
+      "Let me warm you with my light!",
+      "A little more and the stars will shine brighter.",
+      "Your tap is my favorite rhythm."
+    ],
+    "saki": [
+      "Nya! Luck is already purring.",
+      "Caught a comet? I whispered it to you!",
+      "One more tap — nine lives of happiness.",
+      "My tail says we are lucky!"
+    ],
+    "funky": [
+      "Hey, nice pace! Do not slow down!",
+      "One jump and we are above the clouds!",
+      "Skate to the stars? Easy!",
+      "So good! One more time!"
+    ],
+    "kristie": [
+      "The wrench fits perfectly.",
+      "Everything runs like clockwork. Almost.",
+      "Bolt by bolt — and done!",
+      "Do not break my favorite machine, okay?"
+    ],
+    "mavis": [
+      "Experiment number seven is a success!",
+      "Curiosity is my main engine.",
+      "The formula for happiness is almost solved.",
+      "Oops… that was supposed to sparkle, not explode."
+    ],
+    "selesta": [
+      "Stardust obeys me.",
+      "Magic loves the generous.",
+      "One more tap and the spell is ready.",
+      "Hush… can you hear the stars whisper?"
+    ],
+    "neon": [
+      "Connection stable. Let us go!",
+      "My stream is faster than light!",
+      "My cyber heart beats in sync.",
+      "One more ping and the record is ours!"
+    ],
+    "pompom": [
+      "Order on stage means success!",
+      "A comet? Logged and caught!",
+      "Follow the rules — win beautifully.",
+      "Warning: cuteness level exceeded!"
+    ],
+    "kira": [
+      "Target acquired. Continue!",
+      "Discipline is my middle name.",
+      "Great strike! Keep it up!",
+      "Fall in, stars — we are moving out!"
+    ],
+    "aurora": [
+      "Elegance is power too.",
+      "The stars are on our side today.",
+      "Remember: success has style.",
+      "Applause? I do not mind."
+    ],
+    "akane": [
+      "Decision made: we win!",
+      "A leader always goes first.",
+      "I vote for one more tap!",
+      "The stage listens to me. And to you!"
+    ],
+    "lumi": [
+      "Stellar privilege activated ✦",
+      "Shine brighter — you deserve it.",
+      "My light is always with you.",
+      "A special guest? That is you!"
+    ],
+    "comet": [
+      "A comet! Catch it quick!",
+      "A star is flying right to you ✦",
+      "So bright… do not miss it!"
+    ],
+    "fever": [
+      "Fever! Income is soaring!",
+      "Feel the heat?",
+      "Accelerating all the way to the stars!"
+    ],
+    "giftThanks": [
+      "Thank you for the gift! You are so thoughtful.",
+      "How lovely! I will remember this.",
+      "I really love it! Thank you ✦"
+    ],
+    "affectionUp": [
+      "Our friendship is growing stronger!",
+      "I feel warmer with you ✦",
+      "Can you feel it? We are closer!"
+    ]
+  },
+  affection: {
+    "level": "♥ Lv. {level}",
+    "heroLevel": "♥ Lv. {level}/10",
+    "aria": "Affection with {name}: level {level} of 10",
+    "levelUpToast": "Affection grew: {name}, level {level}!",
+    "max": "Max"
+  },
+  gifts: {
+    "button": "Gift",
+    "openAria": "Open gifts for the girl",
+    "closeAria": "Close gifts",
+    "title": "Gifts: {name}",
+    "coffee": "Sweet coffee",
+    "flowers": "Flower bouquet",
+    "crystal": "Star crystal",
+    "effect": "+{value} affection",
+    "bought": "{name}: +{value} affection",
+    "notEnough": "Not enough sparks for this gift",
+    "maxed": "This girl has maximum affection",
+    "priceAria": "Give as a gift for {price} sparks"
+  },
+  quests: {
+    "title": "Daily quests",
+    "intro": "Three new quests every day. Rewards grow with your level.",
+    "summary": "Completed {done} of {total} · ready to claim: {ready}",
+    "clicks": "Morning warmth",
+    "clicksDesc": "Tap the girl 150 times.",
+    "comets": "Star hunter",
+    "cometsDesc": "Catch 2 star comets.",
+    "gifts": "A sign of attention",
+    "giftsDesc": "Give 2 gifts to girls.",
+    "reward": "Reward: ✦ {value}",
+    "claim": "Claim",
+    "claimed": "Received",
+    "progress": "{current} / {target}",
+    "ready": "Ready to claim",
+    "readyToast": "Quest complete: {name}",
+    "claimedToast": "Reward claimed: +{value} sparks",
+    "reset": "New daily quests!",
+    "resetToast": "Daily quests refreshed"
   },
   chars: {
     midoria: ['Midoria', 'Warm Vibe', '+15% tap power'],
@@ -814,7 +1116,14 @@ window.GAME_I18N.tr = {
     feverCooldownToast: 'Ateş {time} sn sonra hazır olacak',
     feverActivated: 'Ateş! {time} sn boyunca {mult} gelir'
   },
+  comet: {
+    "aria": "Kuyruklu yıldızı yakala",
+    "toastSparks": "Kuyruklu yıldız yakalandı! +{value} kıvılcım",
+    "toastCooldown": "Kuyruklu yıldız! Ateş {time} sn erken hazır",
+    "floatCooldown": "−{time} sn"
+  },
   tabs: {
+    quests: "Görevler",
     shop: 'Yükseltmeler',
     heroes: 'Kızlar',
     backgrounds: 'Arka planlar',
@@ -837,12 +1146,12 @@ window.GAME_I18N.tr = {
     feverUnlocked: 'Ateş açıldı! Güçlendirici sahnede bekliyor.'
   },
   upgrades: {
-    click: ['Tıklama gücü', 'Tıklamaya +2 · şimdi +{value}'],
+    click: ['Tıklama gücü', 'Tıklamaya +1 · şimdi +{value}'],
     auto: ['Otomatik tıklama', 'Saniyede +1 kıvılcım · şimdi {rate}/sn'],
     critChance: ['Kritik şansı', 'Şansa +%1,5 · şimdi {chance}'],
     critPower: ['Kritik gücü', 'Güce +0,25× · şimdi {mult}'],
     fever: ['Ateş', '15 saniyeliğine ×2 güçlendirici açar', '+0,5× ve +2 sn · şimdi {mult} / {time} sn'],
-    wisdom: ['Deneyim', 'Deneyime +%15 · şimdi +%{percent}']
+    wisdom: ['Deneyim', 'Deneyime +%8 · şimdi +%{percent}']
   },
   heroes: {
     title: 'Kız Galerisi',
@@ -1017,7 +1326,16 @@ window.GAME_I18N.tr = {
     loginOnly: 'Giriş yalnızca VK’te kullanılabilir',
     loginFailed: 'Giriş tamamlanmadı',
     loginSuccess: 'VK’e giriş yapıldı',
-    loginError: 'Giriş yapılamadı'
+    loginError: 'Giriş yapılamadı',
+    socialAria: "Sosyal işlemler",
+    shareBtn: "Paylaş",
+    inviteBtn: "Arkadaş davet et",
+    shareText: "Anime Kızlar oyununda {level}. seviyedeyim! Yanımdaki kız — {girl}. Bana katıl!",
+    shareSuccess: "Oyunu paylaştığın için teşekkürler!",
+    inviteSuccess: "Davet gönderildi! Bonus: +{value} kıvılcım.",
+    inviteCooldown: "Davet zaten gönderildi. Yeni bonus bir saat sonra.",
+    shareFailed: "Paylaşılamadı. Lütfen tekrar dene.",
+    inviteFailed: "Davet gönderilemedi."
   },
   ad: {
     badge: 'Demo reklam',
@@ -1039,6 +1357,141 @@ window.GAME_I18N.tr = {
   },
   language: {
     current: 'Dil: {name}'
+  },
+  speech: {
+    "midoria": [
+      "Yanımda olduğun için çok mutluyum ✦",
+      "Işığımla seni ısıtayım!",
+      "Biraz daha, yıldızlar daha parlak olacak.",
+      "Dokunuşun en sevdiğim ritim."
+    ],
+    "saki": [
+      "Nya! Şans zaten mırıldanıyor.",
+      "Kuyruklu yıldız mı? Ben fısıldadım!",
+      "Bir dokunuş daha — dokuz can kadar mutluluk.",
+      "Kuyruğum diyor ki şanslıyız!"
+    ],
+    "funky": [
+      "Hey, tempo güzel! Yavaşlama!",
+      "Bir zıplama — bulutların üstündeyiz!",
+      "Yıldızlara kaymak mı? Kolay!",
+      "Harika! Bir daha!"
+    ],
+    "kristie": [
+      "Anahtar tam oturdu.",
+      "Her şey saat gibi çalışıyor. Neredeyse.",
+      "Vida vida — tamamdır!",
+      "Favori makinemi kırma, tamam mı?"
+    ],
+    "mavis": [
+      "Yedinci deney başarılı!",
+      "Merak benim ana motorum.",
+      "Mutluluk formülü neredeyse çözüldü.",
+      "Eyvah… parlamalıydı, patlamamalıydı."
+    ],
+    "selesta": [
+      "Yıldız tozu bana itaat eder.",
+      "Büyü cömertleri sever.",
+      "Bir dokunuş daha, büyü hazır.",
+      "Sessiz… yıldızların fısıltısını duyuyor musun?"
+    ],
+    "neon": [
+      "Bağlantı stabil. Başlıyoruz!",
+      "Akışım ışıktan hızlı!",
+      "Siber kalbim aynı ritimde atıyor.",
+      "Bir ping daha — rekor bizim!"
+    ],
+    "pompom": [
+      "Sahnede düzen başarı demek!",
+      "Kuyruklu yıldız mı? Kaydedildi ve yakalandı!",
+      "Kurallara uy — güzel kazan.",
+      "Dikkat: sevimlilik seviyesi aşıldı!"
+    ],
+    "kira": [
+      "Hedef alındı. Devam!",
+      "Disiplin benim ikinci adım.",
+      "Harika vuruş! Böyle devam!",
+      "Sıraya girin yıldızlar, yola çıkıyoruz!"
+    ],
+    "aurora": [
+      "Zarafet de bir güçtür.",
+      "Yıldızlar bugün bizden yana.",
+      "Unutma: başarının bir stili var.",
+      "Alkış mı? Bana uyar."
+    ],
+    "akane": [
+      "Karar verildi: kazanıyoruz!",
+      "Lider her zaman önce gider.",
+      "Bir dokunuş daha için oy veriyorum!",
+      "Sahne beni dinliyor. Seni de!"
+    ],
+    "lumi": [
+      "Yıldız ayrıcalığı aktif ✦",
+      "Daha parlak parla — bunu hak ediyorsun.",
+      "Işığım hep seninle.",
+      "Özel misafir mi? O sensin!"
+    ],
+    "comet": [
+      "Kuyruklu yıldız! Hemen yakala!",
+      "Bir yıldız sana doğru uçuyor ✦",
+      "Ne kadar parlak… kaçırma!"
+    ],
+    "fever": [
+      "Ateş! Gelir fırlıyor!",
+      "Bu sıcağı hissediyor musun?",
+      "Yıldızlara kadar hızlanıyoruz!"
+    ],
+    "giftThanks": [
+      "Hediye için teşekkürler! Çok düşüncelisin.",
+      "Ne güzel! Bunu unutmayacağım.",
+      "Bunu çok sevdim! Teşekkürler ✦"
+    ],
+    "affectionUp": [
+      "Arkadaşlığımız güçleniyor!",
+      "Seninle daha sıcak hissediyorum ✦",
+      "Hissediyor musun? Daha yakınız!"
+    ]
+  },
+  affection: {
+    "level": "♥ Sv. {level}",
+    "heroLevel": "♥ Sv. {level}/10",
+    "aria": "{name} ile sempati: seviye {level} / 10",
+    "levelUpToast": "Sempati arttı: {name}, seviye {level}!",
+    "max": "Maks."
+  },
+  gifts: {
+    "button": "Hediye",
+    "openAria": "Kız için hediyeleri aç",
+    "closeAria": "Hediyeleri kapat",
+    "title": "{name} için hediyeler",
+    "coffee": "Tatlı kahve",
+    "flowers": "Çiçek buketi",
+    "crystal": "Yıldız kristali",
+    "effect": "+{value} sempati",
+    "bought": "{name}: +{value} sempati",
+    "notEnough": "Bu hediye için yeterli kıvılcım yok",
+    "maxed": "Bu kızın sempatisi maksimum",
+    "priceAria": "{price} kıvılcıma hediye et"
+  },
+  quests: {
+    "title": "Günlük görevler",
+    "intro": "Her gün üç yeni görev. Ödüller seviyenle büyür.",
+    "summary": "{total} görevden {done} tamam · toplanmaya hazır: {ready}",
+    "clicks": "Sabah sıcaklığı",
+    "clicksDesc": "Kıza 150 kez dokun.",
+    "comets": "Yıldız avcısı",
+    "cometsDesc": "2 kuyruklu yıldız yakala.",
+    "gifts": "İlgi işareti",
+    "giftsDesc": "Kızlara 2 hediye ver.",
+    "reward": "Ödül: ✦ {value}",
+    "claim": "Al",
+    "claimed": "Alındı",
+    "progress": "{current} / {target}",
+    "ready": "Alınmaya hazır",
+    "readyToast": "Görev tamam: {name}",
+    "claimedToast": "Ödül alındı: +{value} kıvılcım",
+    "reset": "Yeni günlük görevler!",
+    "resetToast": "Günlük görevler yenilendi"
   },
   chars: {
     midoria: ['Midoria', 'Sıcak Vibe', 'Tıklama gücüne +%15'],
@@ -1178,7 +1631,14 @@ window.GAME_I18N.de = {
     feverCooldownToast: 'Fieber ist in {time}s bereit',
     feverActivated: 'Fieber! {mult} Einkommen für {time}s'
   },
+  comet: {
+    "aria": "Sternkomet fangen",
+    "toastSparks": "Komet gefangen! +{value} Funken",
+    "toastCooldown": "Komet gefangen! Fieber {time}s früher bereit",
+    "floatCooldown": "−{time}s"
+  },
   tabs: {
+    quests: "Quests",
     shop: 'Upgrades',
     heroes: 'Mädchen',
     backgrounds: 'Hintergründe',
@@ -1201,12 +1661,12 @@ window.GAME_I18N.de = {
     feverUnlocked: 'Fieber freigeschaltet! Der Booster wartet auf der Bühne.'
   },
   upgrades: {
-    click: ['Klickkraft', '+2 pro Klick · jetzt +{value}'],
+    click: ['Klickkraft', '+1 pro Klick · jetzt +{value}'],
     auto: ['Auto-Klick', '+1 Funke pro Sekunde · jetzt {rate}/s'],
     critChance: ['Krit-Chance', '+1,5% Chance · jetzt {chance}'],
     critPower: ['Krit-Kraft', '+0,25× Kraft · jetzt {mult}'],
     fever: ['Fieber', 'Schaltet einen ×2-Booster für 15 Sekunden frei', '+0,5× und +2s · jetzt {mult} / {time}s'],
-    wisdom: ['Erfahrung', '+15% Erfahrung · jetzt +{percent}%']
+    wisdom: ['Erfahrung', '+8% Erfahrung · jetzt +{percent}%']
   },
   heroes: {
     title: 'Mädchen-Galerie',
@@ -1381,7 +1841,16 @@ window.GAME_I18N.de = {
     loginOnly: 'Anmeldung ist nur bei VK verfügbar',
     loginFailed: 'Anmeldung nicht abgeschlossen',
     loginSuccess: 'Bei VK angemeldet',
-    loginError: 'Anmeldung fehlgeschlagen'
+    loginError: 'Anmeldung fehlgeschlagen',
+    socialAria: "Soziale Aktionen",
+    shareBtn: "Teilen",
+    inviteBtn: "Freund einladen",
+    shareText: "Ich bin Level {level} in „Meine Anime-Mädchen“! Mein Mädchen ist {girl}. Mach mit!",
+    shareSuccess: "Danke fürs Teilen des Spiels!",
+    inviteSuccess: "Einladung gesendet! Bonus: +{value} Funken.",
+    inviteCooldown: "Eine Einladung wurde bereits gesendet. Der nächste Bonus ist in einer Stunde verfügbar.",
+    shareFailed: "Teilen fehlgeschlagen. Bitte versuche es erneut.",
+    inviteFailed: "Einladung konnte nicht gesendet werden."
   },
   ad: {
     badge: 'Demo-Werbung',
@@ -1403,6 +1872,141 @@ window.GAME_I18N.de = {
   },
   language: {
     current: 'Sprache: {name}'
+  },
+  speech: {
+    "midoria": [
+      "Schön, dass du da bist ✦",
+      "Ich wärme dich mit meinem Licht!",
+      "Ein bisschen mehr, und die Sterne leuchten heller.",
+      "Dein Tippen ist mein Lieblingsrhythmus."
+    ],
+    "saki": [
+      "Nya! Das Glück schnurrt schon.",
+      "Komet gefangen? Das habe ich dir zugeflüstert!",
+      "Noch ein Tipp — neun Leben voll Glück.",
+      "Mein Schwanz sagt: Wir haben Glück!"
+    ],
+    "funky": [
+      "Hey, gutes Tempo! Nicht langsamer werden!",
+      "Ein Sprung — und wir sind über den Wolken!",
+      "Bis zu den Sternen skaten? Easy!",
+      "Geil! Noch einmal!"
+    ],
+    "kristie": [
+      "Der Schlüssel passt perfekt.",
+      "Alles läuft wie am Schnürchen. Fast.",
+      "Schraube für Schraube — fertig!",
+      "Mach meine Lieblingsmaschine nicht kaputt, ja?"
+    ],
+    "mavis": [
+      "Experiment Nummer sieben ist gelungen!",
+      "Neugier ist mein Hauptantrieb.",
+      "Die Formel fürs Glück ist fast gelöst.",
+      "Ups… das sollte funkeln, nicht explodieren."
+    ],
+    "selesta": [
+      "Sternenstaub gehorcht mir.",
+      "Magie liebt die Großzügigen.",
+      "Noch ein Tipp, und der Zauber ist bereit.",
+      "Pst… hörst du die Sterne flüstern?"
+    ],
+    "neon": [
+      "Verbindung stabil. Los geht es!",
+      "Mein Stream ist schneller als das Licht!",
+      "Mein Cyberherz schlägt im Takt.",
+      "Noch ein Ping — der Rekord gehört uns!"
+    ],
+    "pompom": [
+      "Ordnung auf der Bühne ist der halbe Erfolg!",
+      "Ein Komet? Registriert und gefangen!",
+      "Regeln befolgen — schön gewinnen.",
+      "Warnung: Niedlichkeitslevel überschritten!"
+    ],
+    "kira": [
+      "Ziel erfasst. Weiter!",
+      "Disziplin ist mein zweiter Name.",
+      "Toller Treffer! Weiter so!",
+      "Antreten, Sterne — wir ziehen los!"
+    ],
+    "aurora": [
+      "Eleganz ist auch eine Macht.",
+      "Die Sterne stehen heute auf unserer Seite.",
+      "Vergiss nicht: Erfolg hat Stil.",
+      "Applaus? Ich habe nichts dagegen."
+    ],
+    "akane": [
+      "Entscheidung getroffen: Wir gewinnen!",
+      "Eine Anführerin geht immer voran.",
+      "Ich stimme für noch einen Tipp!",
+      "Die Bühne hört auf mich. Und auf dich!"
+    ],
+    "lumi": [
+      "Sternenprivileg aktiviert ✦",
+      "Leuchte heller — du verdienst es.",
+      "Mein Licht ist immer bei dir.",
+      "Ein besonderer Gast? Das bist du!"
+    ],
+    "comet": [
+      "Ein Komet! Fang ihn schnell!",
+      "Ein Stern fliegt direkt zu dir ✦",
+      "So hell… lass ihn nicht entkommen!"
+    ],
+    "fever": [
+      "Fieber! Das Einkommen steigt!",
+      "Spürst du die Hitze?",
+      "Wir beschleunigen bis zu den Sternen!"
+    ],
+    "giftThanks": [
+      "Danke für das Geschenk! Du bist so aufmerksam.",
+      "Wie schön! Das werde ich mir merken.",
+      "Ich liebe es! Danke ✦"
+    ],
+    "affectionUp": [
+      "Unsere Freundschaft wird stärker!",
+      "Mit dir ist mir wärmer ✦",
+      "Spürst du es? Wir sind näher!"
+    ]
+  },
+  affection: {
+    "level": "♥ Lv. {level}",
+    "heroLevel": "♥ Lv. {level}/10",
+    "aria": "Zuneigung zu {name}: Level {level} von 10",
+    "levelUpToast": "Zuneigung gestiegen: {name}, Level {level}!",
+    "max": "Max."
+  },
+  gifts: {
+    "button": "Geschenk",
+    "openAria": "Geschenke für das Mädchen öffnen",
+    "closeAria": "Geschenke schließen",
+    "title": "Geschenke: {name}",
+    "coffee": "Süßer Kaffee",
+    "flowers": "Blumenstrauß",
+    "crystal": "Sternkristall",
+    "effect": "+{value} Zuneigung",
+    "bought": "{name}: +{value} Zuneigung",
+    "notEnough": "Nicht genug Funken für dieses Geschenk",
+    "maxed": "Dieses Mädchen hat maximale Zuneigung",
+    "priceAria": "Für {price} Funken schenken"
+  },
+  quests: {
+    "title": "Tagesquests",
+    "intro": "Jeden Tag drei neue Quests. Belohnungen wachsen mit deinem Level.",
+    "summary": "{done} von {total} erledigt · abholbereit: {ready}",
+    "clicks": "Morgenwärme",
+    "clicksDesc": "Tippe das Mädchen 150-mal an.",
+    "comets": "Sternenjäger",
+    "cometsDesc": "Fange 2 Sternkometen.",
+    "gifts": "Ein Zeichen der Aufmerksamkeit",
+    "giftsDesc": "Schenke den Mädchen 2 Geschenke.",
+    "reward": "Belohnung: ✦ {value}",
+    "claim": "Abholen",
+    "claimed": "Erhalten",
+    "progress": "{current} / {target}",
+    "ready": "Abholbereit",
+    "readyToast": "Quest erfüllt: {name}",
+    "claimedToast": "Belohnung erhalten: +{value} Funken",
+    "reset": "Neue Tagesquests!",
+    "resetToast": "Tagesquests erneuert"
   },
   chars: {
     midoria: ['Midoria', 'Warmer Vibe', '+15% Klickkraft'],
@@ -1542,7 +2146,14 @@ window.GAME_I18N.fr = {
     feverCooldownToast: 'La Fièvre sera prête dans {time}s',
     feverActivated: 'Fièvre ! {mult} de revenu pendant {time}s'
   },
+  comet: {
+    "aria": "Attraper la comète étoilée",
+    "toastSparks": "Comète attrapée ! +{value} étincelles",
+    "toastCooldown": "Comète attrapée ! Fièvre prête {time} s plus tôt",
+    "floatCooldown": "−{time} s"
+  },
   tabs: {
+    quests: "Quêtes",
     shop: 'Améliorations',
     heroes: 'Filles',
     backgrounds: 'Fonds',
@@ -1565,12 +2176,12 @@ window.GAME_I18N.fr = {
     feverUnlocked: 'Fièvre débloquée ! Le booster attend sur la scène.'
   },
   upgrades: {
-    click: ['Puissance de clic', '+2 par clic · maintenant +{value}'],
+    click: ['Puissance de clic', '+1 par clic · maintenant +{value}'],
     auto: ['Auto-clic', '+1 étincelle par seconde · maintenant {rate}/s'],
     critChance: ['Chance critique', '+1,5 % de chance · maintenant {chance}'],
     critPower: ['Puissance critique', '+0,25× de puissance · maintenant {mult}'],
     fever: ['Fièvre', 'Débloque un booster ×2 pendant 15 secondes', '+0,5× et +2 s · maintenant {mult} / {time} s'],
-    wisdom: ['Expérience', '+15 % d’expérience · maintenant +{percent} %']
+    wisdom: ['Expérience', '+8 % d’expérience · maintenant +{percent} %']
   },
   heroes: {
     title: 'Galerie des filles',
@@ -1745,7 +2356,16 @@ window.GAME_I18N.fr = {
     loginOnly: 'La connexion est disponible uniquement dans VK',
     loginFailed: 'Connexion non terminée',
     loginSuccess: 'Connecté à VK',
-    loginError: 'Impossible de se connecter'
+    loginError: 'Impossible de se connecter',
+    socialAria: "Actions sociales",
+    shareBtn: "Partager",
+    inviteBtn: "Inviter un ami",
+    shareText: "Je suis au niveau {level} dans Mes filles anime ! Ma fille est {girl}. Rejoins-moi !",
+    shareSuccess: "Merci d’avoir partagé le jeu !",
+    inviteSuccess: "Invitation envoyée ! Bonus : +{value} étincelles.",
+    inviteCooldown: "Une invitation a déjà été envoyée. Le prochain bonus sera disponible dans une heure.",
+    shareFailed: "Impossible de partager. Réessaie.",
+    inviteFailed: "Impossible d’envoyer l’invitation."
   },
   ad: {
     badge: 'Pub démo',
@@ -1767,6 +2387,141 @@ window.GAME_I18N.fr = {
   },
   language: {
     current: 'Langue : {name}'
+  },
+  speech: {
+    "midoria": [
+      "Je suis si contente que tu sois là ✦",
+      "Laisse-moi te réchauffer de ma lumière !",
+      "Encore un peu et les étoiles brilleront plus fort.",
+      "Ton clic est mon rythme préféré."
+    ],
+    "saki": [
+      "Nya ! La chance ronronne déjà.",
+      "Une comète ? C’est moi qui te l’ai soufflée !",
+      "Encore un clic — neuf vies de bonheur.",
+      "Ma queue dit qu’on a de la chance !"
+    ],
+    "funky": [
+      "Hé, bon rythme ! Ne ralentis pas !",
+      "Un saut et on est au-dessus des nuages !",
+      "Skater jusqu’aux étoiles ? Facile !",
+      "Trop bien ! Encore une fois !"
+    ],
+    "kristie": [
+      "La clé s’emboîte parfaitement.",
+      "Tout tourne comme une horloge. Presque.",
+      "Boulon après boulon — et voilà !",
+      "Ne casse pas ma machine préférée, d’accord ?"
+    ],
+    "mavis": [
+      "Expérience numéro sept réussie !",
+      "La curiosité est mon moteur principal.",
+      "La formule du bonheur est presque résolue.",
+      "Oups… ça devait étinceler, pas exploser."
+    ],
+    "selesta": [
+      "La poussière d’étoiles m’obéit.",
+      "La magie aime les généreux.",
+      "Encore un clic et le sort est prêt.",
+      "Chut… tu entends les étoiles murmurer ?"
+    ],
+    "neon": [
+      "Connexion stable. On y va !",
+      "Mon flux est plus rapide que la lumière !",
+      "Mon cœur cyber bat en rythme.",
+      "Encore un ping et le record est à nous !"
+    ],
+    "pompom": [
+      "L’ordre sur scène fait la réussite !",
+      "Une comète ? Notée et attrapée !",
+      "Respecte les règles — gagne avec élégance.",
+      "Alerte : niveau de mignonnerie dépassé !"
+    ],
+    "kira": [
+      "Cible acquise. On continue !",
+      "La discipline est mon deuxième nom.",
+      "Excellent coup ! Continue comme ça !",
+      "Alignez-vous, étoiles — on avance !"
+    ],
+    "aurora": [
+      "L’élégance est aussi une force.",
+      "Les étoiles sont de notre côté aujourd’hui.",
+      "N’oublie pas : le succès a du style.",
+      "Des applaudissements ? Je ne dis pas non."
+    ],
+    "akane": [
+      "Décision prise : on gagne !",
+      "Une leader passe toujours devant.",
+      "Je vote pour un clic de plus !",
+      "La scène m’écoute. Et toi aussi !"
+    ],
+    "lumi": [
+      "Privilège stellaire activé ✦",
+      "Brille plus fort — tu le mérites.",
+      "Ma lumière est toujours avec toi.",
+      "Un invité spécial ? C’est toi !"
+    ],
+    "comet": [
+      "Une comète ! Attrape-la vite !",
+      "Une étoile vole droit vers toi ✦",
+      "Tellement brillante… ne la rate pas !"
+    ],
+    "fever": [
+      "La fièvre ! Le revenu s’envole !",
+      "Tu sens cette chaleur ?",
+      "On accélère jusqu’aux étoiles !"
+    ],
+    "giftThanks": [
+      "Merci pour le cadeau ! Tu es si attentionné.",
+      "Comme c’est gentil ! Je m’en souviendrai.",
+      "J’adore ! Merci ✦"
+    ],
+    "affectionUp": [
+      "Notre amitié se renforce !",
+      "Je me sens plus proche de toi ✦",
+      "Tu le sens ? Nous sommes plus proches !"
+    ]
+  },
+  affection: {
+    "level": "♥ Niv. {level}",
+    "heroLevel": "♥ Niv. {level}/10",
+    "aria": "Affection avec {name} : niveau {level} sur 10",
+    "levelUpToast": "Affection renforcée : {name}, niveau {level} !",
+    "max": "Max"
+  },
+  gifts: {
+    "button": "Cadeau",
+    "openAria": "Ouvrir les cadeaux pour la fille",
+    "closeAria": "Fermer les cadeaux",
+    "title": "Cadeaux : {name}",
+    "coffee": "Café sucré",
+    "flowers": "Bouquet de fleurs",
+    "crystal": "Cristal étoilé",
+    "effect": "+{value} affection",
+    "bought": "{name} : +{value} affection",
+    "notEnough": "Pas assez d’étincelles pour ce cadeau",
+    "maxed": "Cette fille a une affection maximale",
+    "priceAria": "Offrir pour {price} étincelles"
+  },
+  quests: {
+    "title": "Quêtes du jour",
+    "intro": "Trois nouvelles quêtes chaque jour. Les récompenses augmentent avec ton niveau.",
+    "summary": "{done} sur {total} terminées · à récupérer : {ready}",
+    "clicks": "Chaleur du matin",
+    "clicksDesc": "Touche la fille 150 fois.",
+    "comets": "Chasseur d’étoiles",
+    "cometsDesc": "Attrape 2 comètes étoilées.",
+    "gifts": "Un signe d’attention",
+    "giftsDesc": "Offre 2 cadeaux aux filles.",
+    "reward": "Récompense : ✦ {value}",
+    "claim": "Récupérer",
+    "claimed": "Reçu",
+    "progress": "{current} / {target}",
+    "ready": "Prêt à récupérer",
+    "readyToast": "Quête terminée : {name}",
+    "claimedToast": "Récompense reçue : +{value} étincelles",
+    "reset": "Nouvelles quêtes du jour !",
+    "resetToast": "Quêtes du jour renouvelées"
   },
   chars: {
     midoria: ['Midoria', 'Ambiance chaleureuse', '+15 % à la puissance de clic'],
@@ -1906,7 +2661,14 @@ window.GAME_I18N.es = {
     feverCooldownToast: 'La Fiebre estará lista en {time}s',
     feverActivated: '¡Fiebre! {mult} de ingresos durante {time}s'
   },
+  comet: {
+    "aria": "Atrapar el cometa estelar",
+    "toastSparks": "¡Cometa atrapado! +{value} chispas",
+    "toastCooldown": "¡Cometa atrapado! Fiebre lista {time} s antes",
+    "floatCooldown": "−{time} s"
+  },
   tabs: {
+    quests: "Misiones",
     shop: 'Mejoras',
     heroes: 'Chicas',
     backgrounds: 'Fondos',
@@ -1929,12 +2691,12 @@ window.GAME_I18N.es = {
     feverUnlocked: '¡Fiebre desbloqueada! El potenciador espera en el escenario.'
   },
   upgrades: {
-    click: ['Poder de toque', '+2 al toque · ahora +{value}'],
+    click: ['Poder de toque', '+1 al toque · ahora +{value}'],
     auto: ['Auto-clic', '+1 chispa por segundo · ahora {rate}/s'],
     critChance: ['Probabilidad crítica', '+1,5% de probabilidad · ahora {chance}'],
     critPower: ['Poder crítico', '+0,25× de poder · ahora {mult}'],
     fever: ['Fiebre', 'Desbloquea un potenciador ×2 durante 15 segundos', '+0,5× y +2 s · ahora {mult} / {time} s'],
-    wisdom: ['Experiencia', '+15% de experiencia · ahora +{percent}%']
+    wisdom: ['Experiencia', '+8% de experiencia · ahora +{percent}%']
   },
   heroes: {
     title: 'Galería de chicas',
@@ -2109,7 +2871,16 @@ window.GAME_I18N.es = {
     loginOnly: 'El inicio de sesión solo está disponible en VK',
     loginFailed: 'Inicio de sesión no completado',
     loginSuccess: 'Sesión iniciada en VK',
-    loginError: 'No se pudo iniciar sesión'
+    loginError: 'No se pudo iniciar sesión',
+    socialAria: "Acciones sociales",
+    shareBtn: "Compartir",
+    inviteBtn: "Invitar a un amigo",
+    shareText: "¡Estoy en el nivel {level} de Mis chicas anime! Mi chica es {girl}. ¡Únete!",
+    shareSuccess: "¡Gracias por compartir el juego!",
+    inviteSuccess: "¡Invitación enviada! Bonificación: +{value} chispas.",
+    inviteCooldown: "Ya se envió una invitación. La próxima bonificación estará disponible en una hora.",
+    shareFailed: "No se pudo compartir. Inténtalo de nuevo.",
+    inviteFailed: "No se pudo enviar la invitación."
   },
   ad: {
     badge: 'Anuncio demo',
@@ -2131,6 +2902,141 @@ window.GAME_I18N.es = {
   },
   language: {
     current: 'Idioma: {name}'
+  },
+  speech: {
+    "midoria": [
+      "¡Qué alegría tenerte aquí ✦",
+      "¡Déjame abrigarte con mi luz!",
+      "Un poco más y las estrellas brillarán más.",
+      "Tu toque es mi ritmo favorito."
+    ],
+    "saki": [
+      "¡Nya! La suerte ya está ronroneando.",
+      "¿Atrapaste un cometa? ¡Yo te lo susurré!",
+      "Un toque más: nueve vidas de felicidad.",
+      "¡Mi cola dice que tenemos suerte!"
+    ],
+    "funky": [
+      "¡Ey, buen ritmo! ¡No aflojes!",
+      "¡Un salto y estamos sobre las nubes!",
+      "¿Patinar hasta las estrellas? ¡Fácil!",
+      "¡Genial! ¡Otra vez!"
+    ],
+    "kristie": [
+      "La llave encaja perfecta.",
+      "Todo funciona como un reloj. Casi.",
+      "Tornillo a tornillo… ¡listo!",
+      "No rompas mi máquina favorita, ¿vale?"
+    ],
+    "mavis": [
+      "¡El experimento número siete salió bien!",
+      "La curiosidad es mi motor principal.",
+      "La fórmula de la felicidad casi está resuelta.",
+      "Ups… esto debía brillar, no explotar."
+    ],
+    "selesta": [
+      "El polvo estelar me obedece.",
+      "La magia ama a los generosos.",
+      "Un toque más y el hechizo está listo.",
+      "Silencio… ¿oyes susurrar a las estrellas?"
+    ],
+    "neon": [
+      "Conexión estable. ¡Vamos!",
+      "¡Mi flujo es más rápido que la luz!",
+      "Mi corazón ciber late al compás.",
+      "¡Un ping más y el récord es nuestro!"
+    ],
+    "pompom": [
+      "¡El orden en escena es la clave del éxito!",
+      "¿Un cometa? ¡Registrado y atrapado!",
+      "Sigue las reglas y gana con estilo.",
+      "¡Aviso: nivel de ternura superado!"
+    ],
+    "kira": [
+      "Objetivo adquirido. ¡Continuamos!",
+      "La disciplina es mi segundo nombre.",
+      "¡Gran golpe! ¡Sigue así!",
+      "¡Formación, estrellas, avanzamos!"
+    ],
+    "aurora": [
+      "La elegancia también es poder.",
+      "Hoy las estrellas están de nuestro lado.",
+      "No olvides: el éxito tiene estilo.",
+      "¿Aplausos? No me importa recibirlos."
+    ],
+    "akane": [
+      "Decisión tomada: ¡ganamos!",
+      "Una líder siempre va primero.",
+      "¡Voto por un toque más!",
+      "La escena me escucha. ¡Y a ti también!"
+    ],
+    "lumi": [
+      "Privilegio estelar activado ✦",
+      "Brilla más fuerte: te lo mereces.",
+      "Mi luz siempre está contigo.",
+      "¿Un invitado especial? ¡Eres tú!"
+    ],
+    "comet": [
+      "¡Un cometa! ¡Atrápalo rápido!",
+      "Una estrella vuela directo a ti ✦",
+      "Tan brillante… ¡no la pierdas!"
+    ],
+    "fever": [
+      "¡Fiebre! ¡Los ingresos se disparan!",
+      "¿Sientes el calor?",
+      "¡Aceleramos hasta las estrellas!"
+    ],
+    "giftThanks": [
+      "¡Gracias por el regalo! Eres muy atento.",
+      "¡Qué bonito! Lo recordaré.",
+      "¡Me encanta! Gracias ✦"
+    ],
+    "affectionUp": [
+      "¡Nuestra amistad se hace más fuerte!",
+      "Contigo me siento más cerca ✦",
+      "¿Lo sientes? ¡Estamos más cerca!"
+    ]
+  },
+  affection: {
+    "level": "♥ Niv. {level}",
+    "heroLevel": "♥ Niv. {level}/10",
+    "aria": "Afecto con {name}: nivel {level} de 10",
+    "levelUpToast": "Afecto aumentado: {name}, nivel {level}!",
+    "max": "Máx."
+  },
+  gifts: {
+    "button": "Regalo",
+    "openAria": "Abrir los regalos para la chica",
+    "closeAria": "Cerrar los regalos",
+    "title": "Regalos: {name}",
+    "coffee": "Café dulce",
+    "flowers": "Ramo de flores",
+    "crystal": "Cristal estelar",
+    "effect": "+{value} afecto",
+    "bought": "{name}: +{value} afecto",
+    "notEnough": "No hay suficientes chispas para este regalo",
+    "maxed": "Esta chica tiene el afecto máximo",
+    "priceAria": "Regalar por {price} chispas"
+  },
+  quests: {
+    "title": "Misiones del día",
+    "intro": "Tres misiones nuevas cada día. Las recompensas crecen con tu nivel.",
+    "summary": "{done} de {total} completadas · listas para cobrar: {ready}",
+    "clicks": "Calor matutino",
+    "clicksDesc": "Toca a la chica 150 veces.",
+    "comets": "Cazador de estrellas",
+    "cometsDesc": "Atrapa 2 cometas estelares.",
+    "gifts": "Una muestra de atención",
+    "giftsDesc": "Regala 2 regalos a las chicas.",
+    "reward": "Recompensa: ✦ {value}",
+    "claim": "Cobrar",
+    "claimed": "Recibido",
+    "progress": "{current} / {target}",
+    "ready": "Listo para cobrar",
+    "readyToast": "Misión completada: {name}",
+    "claimedToast": "Recompensa recibida: +{value} chispas",
+    "reset": "¡Nuevas misiones del día!",
+    "resetToast": "Misiones del día renovadas"
   },
   chars: {
     midoria: ['Midoria', 'Vibras cálidas', '+15% al poder de toque'],
@@ -2270,7 +3176,14 @@ window.GAME_I18N.pt = {
     feverCooldownToast: 'A Febre estará pronta em {time}s',
     feverActivated: 'Febre! {mult} de renda por {time}s'
   },
+  comet: {
+    "aria": "Pegar o cometa estelar",
+    "toastSparks": "Cometa capturado! +{value} faíscas",
+    "toastCooldown": "Cometa capturado! Febre pronta {time} s antes",
+    "floatCooldown": "−{time} s"
+  },
   tabs: {
+    quests: "Missões",
     shop: 'Melhorias',
     heroes: 'Garotas',
     backgrounds: 'Fundos',
@@ -2293,12 +3206,12 @@ window.GAME_I18N.pt = {
     feverUnlocked: 'Febre desbloqueada! O reforço espera no palco.'
   },
   upgrades: {
-    click: ['Poder de toque', '+2 ao toque · agora +{value}'],
+    click: ['Poder de toque', '+1 ao toque · agora +{value}'],
     auto: ['Auto-clique', '+1 faísca por segundo · agora {rate}/s'],
     critChance: ['Chance crítica', '+1,5% de chance · agora {chance}'],
     critPower: ['Poder crítico', '+0,25× de poder · agora {mult}'],
     fever: ['Febre', 'Desbloqueia um reforço ×2 por 15 segundos', '+0,5× e +2 s · agora {mult} / {time} s'],
-    wisdom: ['Experiência', '+15% de experiência · agora +{percent}%']
+    wisdom: ['Experiência', '+8% de experiência · agora +{percent}%']
   },
   heroes: {
     title: 'Galeria de garotas',
@@ -2473,7 +3386,16 @@ window.GAME_I18N.pt = {
     loginOnly: 'O login está disponível apenas no VK',
     loginFailed: 'Login não concluído',
     loginSuccess: 'Login realizado no VK',
-    loginError: 'Não foi possível entrar'
+    loginError: 'Não foi possível entrar',
+    socialAria: "Ações sociais",
+    shareBtn: "Compartilhar",
+    inviteBtn: "Convidar um amigo",
+    shareText: "Estou no nível {level} em Minhas garotas anime! Minha garota é {girl}. Junte-se a mim!",
+    shareSuccess: "Obrigada por compartilhar o jogo!",
+    inviteSuccess: "Convite enviado! Bônus: +{value} faíscas.",
+    inviteCooldown: "Um convite já foi enviado. O próximo bônus ficará disponível em uma hora.",
+    shareFailed: "Não foi possível compartilhar. Tente novamente.",
+    inviteFailed: "Não foi possível enviar o convite."
   },
   ad: {
     badge: 'Anúncio demo',
@@ -2495,6 +3417,141 @@ window.GAME_I18N.pt = {
   },
   language: {
     current: 'Idioma: {name}'
+  },
+  speech: {
+    "midoria": [
+      "Que bom ter você aqui ✦",
+      "Deixa eu te aquecer com a minha luz!",
+      "Mais um pouco e as estrelas vão brilhar mais.",
+      "Seu toque é o meu ritmo favorito."
+    ],
+    "saki": [
+      "Nya! A sorte já está ronronando.",
+      "Pegou um cometa? Fui eu que sussurrei!",
+      "Mais um toque: nove vidas de felicidade.",
+      "Meu rabinho diz que estamos com sorte!"
+    ],
+    "funky": [
+      "Ei, bom ritmo! Não para!",
+      "Um salto e estamos acima das nuvens!",
+      "Andar de skate até as estrelas? Fácil!",
+      "Demais! Mais uma vez!"
+    ],
+    "kristie": [
+      "A chave encaixou perfeitamente.",
+      "Tudo funciona como um relógio. Quase.",
+      "Parafuso por parafuso — pronto!",
+      "Não quebre minha máquina favorita, tá?"
+    ],
+    "mavis": [
+      "Experimento número sete deu certo!",
+      "A curiosidade é o meu motor principal.",
+      "A fórmula da felicidade quase resolvida.",
+      "Ops… era para brilhar, não explodir."
+    ],
+    "selesta": [
+      "A poeira estelar me obedece.",
+      "A magia ama os generosos.",
+      "Mais um toque e o feitiço fica pronto.",
+      "Silêncio… está ouvindo as estrelas sussurrarem?"
+    ],
+    "neon": [
+      "Conexão estável. Vamos!",
+      "Meu fluxo é mais rápido que a luz!",
+      "Meu coração ciber bate no compasso.",
+      "Mais um ping e o recorde é nosso!"
+    ],
+    "pompom": [
+      "Ordem no palco é a chave do sucesso!",
+      "Um cometa? Registrado e capturado!",
+      "Siga as regras e vença com estilo.",
+      "Aviso: nível de fofura excedido!"
+    ],
+    "kira": [
+      "Alvo adquirido. Continuar!",
+      "Disciplina é meu segundo nome.",
+      "Ótimo golpe! Continue assim!",
+      "Em formação, estrelas — avançar!"
+    ],
+    "aurora": [
+      "Elegância também é poder.",
+      "Hoje as estrelas estão do nosso lado.",
+      "Não esqueça: o sucesso tem estilo.",
+      "Aplausos? Não me importo."
+    ],
+    "akane": [
+      "Decisão tomada: vamos vencer!",
+      "Uma líder sempre vai primeiro.",
+      "Voto em mais um toque!",
+      "O palco me ouve. E a você também!"
+    ],
+    "lumi": [
+      "Privilégio estelar ativado ✦",
+      "Brilhe mais — você merece.",
+      "Minha luz está sempre com você.",
+      "Convidado especial? É você!"
+    ],
+    "comet": [
+      "Um cometa! Pegue rápido!",
+      "Uma estrela está voando até você ✦",
+      "Tão brilhante… não deixe escapar!"
+    ],
+    "fever": [
+      "Febre! A renda está disparando!",
+      "Está sentindo o calor?",
+      "Acelerando até as estrelas!"
+    ],
+    "giftThanks": [
+      "Obrigada pelo presente! Você é tão atencioso.",
+      "Que fofo! Vou lembrar disso.",
+      "Adorei! Obrigada ✦"
+    ],
+    "affectionUp": [
+      "Nossa amizade está mais forte!",
+      "Com você me sinto mais perto ✦",
+      "Está sentindo? Estamos mais perto!"
+    ]
+  },
+  affection: {
+    "level": "♥ Nív. {level}",
+    "heroLevel": "♥ Nív. {level}/10",
+    "aria": "Afeição com {name}: nível {level} de 10",
+    "levelUpToast": "Afeição aumentou: {name}, nível {level}!",
+    "max": "Máx."
+  },
+  gifts: {
+    "button": "Presente",
+    "openAria": "Abrir os presentes para a garota",
+    "closeAria": "Fechar os presentes",
+    "title": "Presentes: {name}",
+    "coffee": "Café doce",
+    "flowers": "Buquê de flores",
+    "crystal": "Cristal estelar",
+    "effect": "+{value} afeição",
+    "bought": "{name}: +{value} afeição",
+    "notEnough": "Faíscas insuficientes para este presente",
+    "maxed": "Esta garota está com afeição máxima",
+    "priceAria": "Presentear por {price} faíscas"
+  },
+  quests: {
+    "title": "Missões do dia",
+    "intro": "Três missões novas por dia. As recompensas crescem com o seu nível.",
+    "summary": "{done} de {total} concluídas · prontas para resgatar: {ready}",
+    "clicks": "Calor da manhã",
+    "clicksDesc": "Toque na garota 150 vezes.",
+    "comets": "Caçador de estrelas",
+    "cometsDesc": "Capture 2 cometas estelares.",
+    "gifts": "Um sinal de atenção",
+    "giftsDesc": "Dê 2 presentes às garotas.",
+    "reward": "Recompensa: ✦ {value}",
+    "claim": "Resgatar",
+    "claimed": "Recebido",
+    "progress": "{current} / {target}",
+    "ready": "Pronto para resgatar",
+    "readyToast": "Missão concluída: {name}",
+    "claimedToast": "Recompensa recebida: +{value} faíscas",
+    "reset": "Novas missões do dia!",
+    "resetToast": "Missões do dia renovadas"
   },
   chars: {
     midoria: ['Midoria', 'Vibe acolhedora', '+15% ao poder de toque'],

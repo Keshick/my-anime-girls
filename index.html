@@ -7,7 +7,7 @@
   <meta name="description" content="Аниме-кликер: собирай искры, открывай аниме девушек, покупай фоны и улучшения, перерождайся ради постоянного множителя дохода.">
   <title>Мои аниме девушки — кликер</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffd36e'/%3E%3Cstop offset='1' stop-color='%23ff8fc7'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M32 4l7 20 21 7-21 7-7 21-7-21-21-7 21-7z' fill='url(%23g)'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
   <div class="bg-layer" id="bg-layer-a" aria-hidden="true"></div>
@@ -90,6 +90,46 @@
           <span class="mote m1">✦</span><span class="mote m2">✦</span><span class="mote m3">✦</span><span class="mote m4">✦</span><span class="mote m5">✦</span>
         </div>
 
+        <div class="comet-layer" id="comet-layer">
+          <button class="star-comet" id="star-comet" type="button" aria-label="Поймать звёздную комету" data-i18n-aria="comet.aria" hidden>
+            <span class="comet-tail" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="comet-halo" aria-hidden="true"></span>
+            <svg class="comet-star" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="cometStarGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#fffbe8"/>
+                  <stop offset="0.35" stop-color="#ffe07a"/>
+                  <stop offset="0.72" stop-color="#ffb3dd"/>
+                  <stop offset="1" stop-color="#ff8fc7"/>
+                </linearGradient>
+                <radialGradient id="cometHaloGrad">
+                  <stop offset="0" stop-color="#fff6c9" stop-opacity="0.9"/>
+                  <stop offset="0.55" stop-color="#ffd36e" stop-opacity="0.35"/>
+                  <stop offset="1" stop-color="#ff8fc7" stop-opacity="0"/>
+                </radialGradient>
+                <radialGradient id="cometCoreGrad">
+                  <stop offset="0" stop-color="#ffffff"/>
+                  <stop offset="0.6" stop-color="#fff3c4"/>
+                  <stop offset="1" stop-color="#ffb3dd"/>
+                </radialGradient>
+              </defs>
+              <circle cx="32" cy="32" r="30" fill="url(#cometHaloGrad)"/>
+              <path d="M32 4.8l6.4 17.3 18.2 1.1-14.2 11.3 4.7 17.6L32 42.4 16.9 52.1l4.7-17.6L7.4 23.2l18.2-1.1z" fill="url(#cometStarGrad)" stroke="rgba(255,255,255,0.78)" stroke-width="1.3" stroke-linejoin="round"/>
+              <circle cx="32" cy="30.5" r="5.4" fill="url(#cometCoreGrad)"/>
+              <circle cx="50.5" cy="14" r="1.9" fill="#fff6c9"/>
+              <circle cx="14.5" cy="17.5" r="1.3" fill="#ffd9ee"/>
+              <circle cx="47" cy="48" r="1.1" fill="#ffffff" opacity="0.8"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="speech-bubble" id="speech-bubble" role="status" aria-live="polite" hidden>
+          <p class="speech-text" id="speech-text"></p>
+          <svg class="speech-tail" viewBox="0 0 46 30" aria-hidden="true" focusable="false">
+            <path d="M5 2 L16 27 L41 2" fill="#fff7fc" stroke="#2a1550" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+          </svg>
+        </div>
+
         <div class="stage-top">
           <div class="stage-stats">
             <span class="stat-chip" id="click-stat">Клик: +5</span>
@@ -122,17 +162,77 @@
         <div class="click-hint" id="click-hint"><span aria-hidden="true">✦</span> <span data-i18n="stage.clickHint">Нажимай на девушку</span> <span aria-hidden="true">✦</span></div>
 
         <div class="stage-bottom">
-          <div class="nameplate">
+          <div class="nameplate" id="nameplate">
             <span class="nameplate-dot" aria-hidden="true"></span>
             <div class="nameplate-text">
-              <h2 id="char-name">Мидория</h2>
+              <div class="nameplate-head">
+                <h2 id="char-name">Мидория</h2>
+                <span class="affection-badge" id="char-affection">♥ Ур. 1</span>
+              </div>
               <p id="char-bonus">«Тёплый вайб» · +15% к силе клика</p>
+              <div class="affection-track" aria-hidden="true"><i class="affection-fill" id="affection-fill"></i></div>
             </div>
           </div>
+          <button class="gift-btn" id="gift-btn" type="button" aria-label="Открыть подарки для девушки" title="Подарок" data-i18n-aria="gifts.openAria" data-i18n-title="gifts.button" aria-expanded="false" aria-controls="gift-popover">
+            <span class="gift-btn-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3.5" y="9.5" width="17" height="11" rx="2.2"/>
+                <path d="M12 9.5v11M3.5 13.5h17"/>
+                <path d="M12 9.5C9.6 4.8 5.1 6.2 5.6 8.7c.4 2 3.7 1.2 6.4.8zM12 9.5c2.4-4.7 6.9-3.3 6.4-.8-.4 2-3.7 1.2-6.4.8z"/>
+              </svg>
+            </span>
+            <span class="gift-btn-label" data-i18n="gifts.button">Подарок</span>
+          </button>
           <button class="fever-btn is-locked" id="fever-btn" type="button" aria-label="Лихорадка: открыть в магазине">
             <span class="fever-icon" aria-hidden="true">⚡</span>
             <span class="fever-text"><strong data-i18n="stage.fever">Лихорадка</strong><small id="fever-sub">Открыть в магазине</small></span>
           </button>
+        </div>
+
+        <div class="gift-popover" id="gift-popover" role="dialog" aria-modal="false" aria-labelledby="gift-title" hidden>
+          <div class="gift-popover-head">
+            <h3 id="gift-title">Подарки</h3>
+            <button class="gift-close" id="gift-close" type="button" aria-label="Закрыть подарки" data-i18n-aria="gifts.closeAria">×</button>
+          </div>
+          <div class="gift-options">
+            <button class="gift-option" type="button" data-gift="coffee">
+              <span class="gift-option-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4.5 8.5h11v5.6a5.5 5.5 0 0 1-5.5 5.5h0a5.5 5.5 0 0 1-5.5-5.5V8.5z"/>
+                  <path d="M15.5 9.5h2.1a2.9 2.9 0 0 1 0 5.8h-2.1"/>
+                  <path d="M7.5 5.2c0-1 1-1.4 1-2.4M11 5.2c0-1 1-1.4 1-2.4M14.5 5.2c0-1 1-1.4 1-2.4"/>
+                </svg>
+              </span>
+              <span class="gift-option-name" data-i18n="gifts.coffee">Сладкий кофе</span>
+              <span class="gift-option-effect" data-gift-effect="coffee">+25 ♥</span>
+              <span class="gift-option-price"><span aria-hidden="true">✦</span> <span data-gift-price="coffee">150</span></span>
+            </button>
+            <button class="gift-option" type="button" data-gift="flowers">
+              <span class="gift-option-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20V11"/>
+                  <path d="M12 14.5c-3.5 0-5-2.2-5-4.5 2.7 0 5 1.6 5 4.5zM12 12.5c3.2 0 4.6-2 4.6-4.2-2.5 0-4.6 1.5-4.6 4.2z"/>
+                  <circle cx="12" cy="6" r="2.7"/>
+                  <circle cx="8.2" cy="8" r="2.1"/>
+                  <circle cx="15.8" cy="8" r="2.1"/>
+                </svg>
+              </span>
+              <span class="gift-option-name" data-i18n="gifts.flowers">Букет цветов</span>
+              <span class="gift-option-effect" data-gift-effect="flowers">+120 ♥</span>
+              <span class="gift-option-price"><span aria-hidden="true">✦</span> <span data-gift-price="flowers">600</span></span>
+            </button>
+            <button class="gift-option" type="button" data-gift="crystal">
+              <span class="gift-option-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2.8l7.2 6.1L12 21.2 4.8 8.9z"/>
+                  <path d="M4.8 8.9h14.4M12 2.8v18.4M8.4 8.9L12 21.2M15.6 8.9L12 21.2"/>
+                </svg>
+              </span>
+              <span class="gift-option-name" data-i18n="gifts.crystal">Звёздный кристалл</span>
+              <span class="gift-option-effect" data-gift-effect="crystal">+450 ♥</span>
+              <span class="gift-option-price"><span aria-hidden="true">✦</span> <span data-gift-price="crystal">2000</span></span>
+            </button>
+          </div>
         </div>
 
         <button class="lang-btn" id="lang-btn" type="button" aria-label="Язык" title="Язык">
@@ -172,6 +272,15 @@
               <path d="M13.5 14.7H16.5"/>
             </svg>
             <span class="tab-count" id="ach-tab-count">0/21</span>
+          </button>
+          <button class="tab" data-tab="quests" role="tab" aria-selected="false" aria-label="Задания" title="Задания" data-i18n-aria="tabs.quests" data-i18n-title="tabs.quests" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 4.5h9.5L20 8v11.5H7z"/>
+              <path d="M16.5 4.5V8H20"/>
+              <path d="M9.5 11.5h5M9.5 14.5h5M9.5 17.5h3.5"/>
+              <path d="M4 6.5v13h11" opacity="0.55"/>
+            </svg>
+            <span class="tab-count" id="quest-tab-count">0/3</span>
           </button>
           <button class="tab tab--donate" data-tab="donate" role="tab" aria-selected="false" aria-label="Донат-магазин" title="Донат-магазин" data-i18n-aria="tabs.donate" data-i18n-title="tabs.donate" type="button" hidden>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -236,6 +345,15 @@
               <p id="ach-summary">Получено 0 из 21 награды.</p>
             </div>
             <div class="ach-list" id="ach-list"></div>
+          </section>
+
+          <section class="tab-panel" data-panel="quests" role="tabpanel" hidden>
+            <div class="panel-intro">
+              <h2 data-i18n="quests.title">Задания дня</h2>
+              <p data-i18n="quests.intro">Каждый день — три новых задания. Награды растут вместе с уровнем.</p>
+            </div>
+            <p class="quest-summary" id="quest-summary"></p>
+            <div class="quest-list" id="quest-list"></div>
           </section>
 
           <section class="tab-panel" data-panel="donate" role="tabpanel" hidden>
@@ -329,6 +447,29 @@
         <button class="profile-login" id="profile-login" type="button">Войти в аккаунт</button>
       </div>
 
+      <div class="profile-social" aria-label="Социальные действия" data-i18n-aria="profile.socialAria">
+        <button class="profile-social-btn" id="profile-share" type="button" aria-label="Поделиться" title="Поделиться" data-i18n-aria="profile.shareBtn" data-i18n-title="profile.shareBtn">
+          <span class="profile-social-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 15V4"/>
+              <path d="M8 8l4-4 4 4"/>
+              <path d="M5 12v6.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V12"/>
+            </svg>
+          </span>
+          <span class="profile-social-label" data-i18n="profile.shareBtn">Поделиться</span>
+        </button>
+        <button class="profile-social-btn profile-social-btn--invite" id="profile-invite" type="button" aria-label="Пригласить друга" title="Пригласить друга" data-i18n-aria="profile.inviteBtn" data-i18n-title="profile.inviteBtn">
+          <span class="profile-social-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9" cy="8" r="3.2"/>
+              <path d="M3.5 19c.6-3.4 2.8-5.2 5.5-5.2 1.5 0 2.8.5 3.8 1.5"/>
+              <path d="M18 12v6M15 15h6"/>
+            </svg>
+          </span>
+          <span class="profile-social-label" data-i18n="profile.inviteBtn">Пригласить друга</span>
+        </button>
+      </div>
+
       <div class="profile-divider" aria-hidden="true"></div>
 
       <div class="profile-stats">
@@ -347,9 +488,9 @@
     </div>
   </div>
 
-  <script src="i18n.js?v=5"></script>
-  <script src="data.js?v=9"></script>
-  <script src="sdk-adapter.js?v=3"></script>
-  <script src="script.js?v=17"></script>
+  <script src="i18n.js?v=10"></script>
+  <script src="data.js?v=10"></script>
+  <script src="sdk-adapter.js?v=4"></script>
+  <script src="script.js?v=23"></script>
 </body>
 </html>

@@ -26,6 +26,7 @@
     adCheckTimeoutMs: 8000,             // ожидание ответа о доступности рекламы
     vkAdTimeoutMs: 30000,               // страховка от зависшего показа рекламы VK
     vkInitTimeoutMs: 10000,             // страховка от зависшего VKWebAppInit
+    socialTimeoutMs: 30000,              // страховка от зависших окон «Поделиться» и «Пригласить»
     scriptTimeoutMs: 12000,             // ожидание загрузки SDK платформы
     purchasesKey: 'platformsdk_purchases',
     leaderboardPrefix: 'platformsdk_leaderboard_',
@@ -1317,6 +1318,59 @@
     return safeAsync(doGameplayStop, false);
   }
 
+  /* ===== Социальные методы ===== */
+  async function doShare(text, link) {
+    try {
+      if (runtimePlatform === 'vk') {
+        await doInit();
+        await withExternalPause(() => vkSendWithTimeout('VKWebAppShare', {
+          link: link || ''
+        }, CONFIG.socialTimeoutMs));
+        return true;
+      }
+
+      if (runtimePlatform === 'local') {
+        try {
+          const clipboard = global.navigator && global.navigator.clipboard;
+          if (clipboard && typeof clipboard.writeText === 'function' && text) {
+            await clipboard.writeText(String(text));
+          }
+        } catch (error) {
+          log('clipboard copy failed', error);
+        }
+        return true;
+      }
+
+      return false;
+    } catch (error) {
+      log('share failed', error);
+      return false;
+    }
+  }
+
+  async function doInviteFriends() {
+    try {
+      if (runtimePlatform === 'vk') {
+        await doInit();
+        const result = await withExternalPause(() => vkSendWithTimeout('VKWebAppShowInviteBox', undefined, CONFIG.socialTimeoutMs));
+        return result === true || Boolean(result && result.result === true);
+      }
+      if (runtimePlatform === 'local') return true;
+      return false;
+    } catch (error) {
+      log('invite friends failed', error);
+      return false;
+    }
+  }
+
+  function share(text, link) {
+    return safeAsync(() => doShare(text, link), false);
+  }
+
+  function inviteFriends() {
+    return safeAsync(() => doInviteFriends(), false);
+  }
+
   /* ===== Публичный интерфейс ===== */
   global.PlatformSDK = {
     // Служебное
@@ -1359,6 +1413,8 @@
     getPurchases: getPurchases,
     setLeaderboardScore: setLeaderboardScore,
     getLeaderboard: getLeaderboard,
+    share: share,
+    inviteFriends: inviteFriends,
     gameReady: gameReady,
     gameplayStart: gameplayStart,
     gameplayStop: gameplayStop
